@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>戏影小屋 — 戏剧影视考研暑期复习</title>
+
+<!-- Tailwind CSS CDN（唯一外部依赖，仅用于样式） -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Three.js — 水面背景（传统 script 标签，兼容 file:// 协议） -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+<!-- Supabase JS SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- 字体：Noto Serif SC — 学术衬线体，用于标题和装饰文字 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script>
+// ========== Tailwind 自定义配置 ==========
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        // 低饱和暖色调色板
+        warm: {
+          50:  '#fdfaf5',  // 主背景
+          100: '#f7f4e8',  // 绿调背景
+          200: '#e5e0d3',  // 边框
+          300: '#d4cfc2',
+          400: '#8a8578',  // 浅文字
+          500: '#5c574a',
+          600: '#3d3a2e',  // 主文字
+        },
+        sage: {
+          400: '#9bb58a',  // 浅强调色
+          500: '#7b9b6a',  // 主强调色
+          600: '#5f7d50',  // 深强调色
+          700: '#4a633c',
+        }
+      }
+    }
+  }
+}
+</script>
+
+<style>
+  /* ========== 自定义基础样式 ========== */
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: transparent;
+    color: #3d3a2e;
+  }
+  /* 标题使用学术衬线体，营造「书本/笔记」气质 */
+  .font-display { font-family: "Noto Serif SC", "STSong", "SimSun", serif; }
+  /* ── 自定义复选框样式（基于 Uiverse.io by Praashoo7）── */
+  .check-container {
+    display: block; position: relative; cursor: pointer;
+    font-size: 16px; user-select: none; flex-shrink: 0;
+  }
+  .check-container input {
+    position: absolute; opacity: 0; cursor: pointer; height: 0; width: 0;
+  }
+  .checkmark {
+    position: relative; top: 0; left: 0;
+    height: 1.8em; width: 1.8em;
+    background-color: #e5e0d3;
+    border-radius: 50%;
+    transition: 0.4s;
+    display: block;
+  }
+  .checkmark:hover {
+    box-shadow: inset 3px 3px 6px #c5c0b3, inset -3px -3px 6px #ffffff;
+  }
+  .check-container input:checked ~ .checkmark {
+    box-shadow: none;
+    background-color: #7b9b6a;
+    transform: rotateX(360deg);
+  }
+  .check-container input:checked ~ .checkmark:hover {
+    box-shadow: 2px 2px 4px rgba(0,0,0,0.15);
+  }
+  .checkmark:after {
+    content: ""; position: absolute; display: none;
+    left: 0.65em; top: 0.4em;
+    width: 0.3em; height: 0.6em;
+    border: solid white;
+    border-width: 0 0.18em 0.18em 0;
+    transform: rotate(45deg);
+  }
+  .check-container input:checked ~ .checkmark:after { display: block; }
+  /* ── 手绘涂鸦卡片样式（基于 Uiverse.io by mamyapro123）── */
+  .doodle-card {
+    --ink: #4a3f35;
+    --paper-line: #e8e2d5;
+    --bg: #fdfbf6;
+    --tape: rgba(255, 235, 190, 0.85);
+    position: relative;
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(
+      transparent 0px, transparent 26px,
+      var(--paper-line) 26px, var(--paper-line) 27px
+    );
+    border: 0.15em solid var(--ink);
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    box-shadow: 0.25em 0.25em 0 rgba(74,63,53,0.10);
+    padding: 1.6em 0.9em 0.9em;
+    transition: transform 0.35s cubic-bezier(0.175,0.885,0.32,1.275), box-shadow 0.3s, opacity 0.3s;
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+  /* 纸胶带 — 显示时间段 */
+  .doodle-card::before {
+    content: attr(data-time);
+    position: absolute; top: -0.5em; left: 1.2em;
+    padding: 0.12em 0.7em;
+    background: var(--tape);
+    border: 0.07em solid rgba(0,0,0,0.06);
+    font-family: "Noto Serif SC", "STSong", serif;
+    font-size: 0.68rem; color: var(--ink);
+    font-weight: 700; letter-spacing: 0.03em;
+    border-radius: 2px 6px 2px 5px;
+    transform: rotate(-2deg);
+    white-space: nowrap; z-index: 2;
+  }
+  /* 左侧手绘彩色装饰线 */
+  .doodle-card::after {
+    content: ''; position: absolute;
+    left: 0.45em; top: 1.2em; bottom: 0.55em;
+    width: 0.22em; border-radius: 2px;
+    background: var(--accent, #7b9b6a);
+    opacity: 0.65;
+  }
+  /* hover */
+  .doodle-card:hover {
+    transform: translateY(-0.2em) rotate(0.3deg);
+    box-shadow: 0.35em 0.45em 0 rgba(74,63,53,0.15);
+  }
+  /* 完成状态 */
+  .doodle-card.done { opacity: 0.55; }
+  .doodle-card.done::before {
+    background: rgba(198, 227, 119, 0.7);  /* mint tape */
+  }
+  .doodle-card.done .task-text {
+    text-decoration: line-through;
+  }
+  /* 不同卡片的微旋转（模拟手绘不规整感） */
+  .doodle-card:nth-child(odd)  { transform: rotate(-0.3deg); }
+  .doodle-card:nth-child(even) { transform: rotate(0.25deg); }
+  .doodle-card:nth-child(odd):hover  { transform: translateY(-0.2em) rotate(0deg); }
+  .doodle-card:nth-child(even):hover { transform: translateY(-0.2em) rotate(-0.1deg); }
+  /* 手机端适配 */
+  @media (max-width: 640px) {
+    .doodle-card { padding: 1.6em 0.6em 0.7em; gap: 0.4rem; border-width: 0.12em; }
+    .doodle-card::before { left: 0.5em; font-size: 0.6rem; padding: 0.1em 0.5em; }
+    .doodle-card::after { left: 0.3em; width: 0.18em; }
+  }
+  /* 进度条动画 */
+  .progress-fill { transition: width 0.4s ease; }
+  /* ── 手绘涂鸦面板（倒计时 & 进度概览，与卡片同系列）── */
+  .doodle-panel {
+    --ink: #4a3f35;
+    --paper-line: #e8e2d5;
+    --bg: #fdfbf6;
+    --tape: rgba(255, 235, 190, 0.85);
+    position: relative;
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(
+      transparent 0px, transparent 26px,
+      var(--paper-line) 26px, var(--paper-line) 27px
+    );
+    border: 0.15em solid var(--ink);
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    box-shadow: 0.25em 0.25em 0 rgba(74,63,53,0.10);
+    padding: 1.6em 1.2em 1.2em;
+    margin-bottom: 1.2rem;
+  }
+  .doodle-panel::before {
+    content: attr(data-label);
+    position: absolute; top: -0.5em; left: 1.2em;
+    padding: 0.12em 0.7em;
+    background: var(--tape);
+    border: 0.07em solid rgba(0,0,0,0.06);
+    font-family: "Noto Serif SC", "STSong", serif;
+    font-size: 0.7rem; color: var(--ink);
+    font-weight: 700; letter-spacing: 0.04em;
+    border-radius: 2px 6px 2px 5px;
+    transform: rotate(-2deg);
+    white-space: nowrap; z-index: 2;
+  }
+  .doodle-panel::after {
+    content: ''; position: absolute;
+    left: 0.45em; top: 1.2em; bottom: 0.55em;
+    width: 0.22em; border-radius: 2px;
+    background: var(--accent, #7b9b6a);
+    opacity: 0.65;
+  }
+  @media (max-width: 640px) {
+    .doodle-panel { padding: 1.4em 0.7em 0.8em; border-width: 0.12em; }
+    .doodle-panel::before { left: 0.5em; font-size: 0.62rem; }
+    .doodle-panel::after { left: 0.3em; width: 0.18em; }
+  }
+  /* ── 名词解释卡片（手绘微特征，不抢涂鸦卡片的戏）── */
+  .glossary-card {
+    cursor: pointer; user-select: none; transition: all 0.2s;
+    background: #fdfbf6;
+    border: 0.08em solid #d4cfc2;
+    /* 极微不规则圆角，呼应手绘感但不喧宾夺主 */
+    border-radius: 18px 6px 20px 5px / 6px 19px 5px 18px;
+  }
+  .glossary-card:hover { border-color: #4a3f35; }
+  .glossary-card .answer { display: none; }
+  .glossary-card.open .answer { display: block; }
+  .glossary-card.open { border-left: 0.2em solid #7b9b6a; border-radius: 6px 19px 5px 18px / 18px 6px 20px 5px; }
+  /* ── 随机抽背卡片（Uiverse.io by gharsh11032000 + 3D翻转）── */
+  .quiz-card-scene {
+    perspective: 1000px; width: 100%; max-width: 380px; margin: 0 auto;
+  }
+  .quiz-card {
+    position: relative; width: 100%; border-radius: 14px; z-index: 10;
+    box-shadow: 20px 20px 60px #bebebe, -20px -20px 60px #ffffff;
+    background: #fdfbf6;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    min-height: 360px;
+  }
+  .quiz-card.flipped { transform: rotateY(180deg); }
+  .quiz-card .quiz-face {
+    position: absolute; inset: 0; border-radius: 14px;
+    backface-visibility: hidden; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .quiz-card .quiz-back {
+    transform: rotateY(180deg);
+    overflow-y: auto; padding-bottom: 1em;
+  }
+  .quiz-card .quiz-card-img {
+    width: 100%; height: 160px;
+    background: linear-gradient(145deg, #7b9b6a, #9bb58a);
+    border-radius: 14px 14px 0 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .quiz-card .quiz-card-img svg {
+    width: 64px; height: 64px; fill: rgba(255,255,255,0.9);
+  }
+  .quiz-card .quiz-card-content {
+    padding: 1.25em 1.5em 1.5em; text-align: center; width: 100%; flex: 1;
+  }
+  .quiz-card .quiz-card-title {
+    font-size: 1.15rem; font-weight: 700; color: #3d3a2e;
+    font-family: "Noto Serif SC", serif; margin-bottom: 0.5em;
+  }
+  .quiz-card .quiz-card-chapter {
+    font-size: 0.72rem; color: #8a8578; margin-bottom: 0.8em;
+  }
+  .quiz-card .quiz-card-desc {
+    font-size: 0.85rem; color: #5c574a; line-height: 1.7; text-align: left;
+  }
+  .quiz-card .quiz-card-extra {
+    font-size: 0.75rem; color: #8a8578; margin-top: 0.6em;
+    padding-top: 0.6em; border-top: 1px dashed #e5e0d3;
+  }
+  .quiz-card .quiz-card-actions {
+    display: flex; gap: 0.6em; padding: 0 1.5em 1.5em; width: 100%;
+  }
+  .quiz-card .quiz-card-actions button {
+    flex: 1; padding: 0.6em 1em; border-radius: 10px;
+    font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    border: none;
+  }
+  .quiz-card .quiz-card-actions .btn-show {
+    background: #7b9b6a; color: #fff;
+  }
+  .quiz-card .quiz-card-actions .btn-show:hover { background: #5f7d50; }
+  .quiz-card .quiz-card-actions .btn-next {
+    background: #f7f4e8; color: #5c574a;
+  }
+  .quiz-card .quiz-card-actions .btn-next:hover { background: #e8e2d5; }
+  /* ── 随机飞入动画 ── */
+  @keyframes flyFromLeft {
+    0%   { transform: translateX(-120px) rotateY(-30deg) scale(0.85); opacity: 0; }
+    60%  { transform: translateX(8px) rotateY(3deg) scale(1.02); opacity: 1; }
+    80%  { transform: translateX(-3px) rotateY(-1deg) scale(0.99); }
+    100% { transform: translateX(0) rotateY(0) scale(1); }
+  }
+  @keyframes flyFromRight {
+    0%   { transform: translateX(120px) rotateY(30deg) scale(0.85); opacity: 0; }
+    60%  { transform: translateX(-8px) rotateY(-3deg) scale(1.02); opacity: 1; }
+    80%  { transform: translateX(3px) rotateY(1deg) scale(0.99); }
+    100% { transform: translateX(0) rotateY(0) scale(1); }
+  }
+  @keyframes flyFromTop {
+    0%   { transform: translateY(-100px) rotateX(15deg) scale(0.9); opacity: 0; }
+    55%  { transform: translateY(6px) rotateX(-2deg) scale(1.01); opacity: 1; }
+    75%  { transform: translateY(-2px) rotateX(1deg) scale(0.99); }
+    100% { transform: translateY(0) rotateX(0) scale(1); }
+  }
+  @keyframes flyFromBottom {
+    0%   { transform: translateY(100px) rotateX(-15deg) scale(0.9); opacity: 0; }
+    55%  { transform: translateY(-6px) rotateX(2deg) scale(1.01); opacity: 1; }
+    75%  { transform: translateY(2px) rotateX(-1deg) scale(0.99); }
+    100% { transform: translateY(0) rotateX(0) scale(1); }
+  }
+  @keyframes popIn {
+    0%   { transform: scale(0.5) rotateY(20deg); opacity: 0; }
+    50%  { transform: scale(1.08) rotateY(-4deg); opacity: 1; }
+    70%  { transform: scale(0.95) rotateY(1deg); }
+    85%  { transform: scale(1.02) rotateY(0); }
+    100% { transform: scale(1) rotateY(0); }
+  }
+  .quiz-card.fly-left   { animation: flyFromLeft 0.65s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+  .quiz-card.fly-right  { animation: flyFromRight 0.65s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+  .quiz-card.fly-top    { animation: flyFromTop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+  .quiz-card.fly-bottom { animation: flyFromBottom 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+  .quiz-card.fly-pop    { animation: popIn 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+  /* ── 呼吸渐变背景 ── */
+  @keyframes breathGradient {
+    0%   { background-position: 0% 50%; }
+    25%  { background-position: 50% 100%; }
+    50%  { background-position: 100% 50%; }
+    75%  { background-position: 50% 0%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  /* 弹窗遮罩 */
+  .modal-overlay { display: none; }
+  .modal-overlay.active { display: flex; }
+  /* 章节折叠箭头 */
+  .ch-arrow { transition: transform 0.3s; }
+  .chapter-group.open .ch-arrow { transform: rotate(180deg); }
+  .chapter-group .ch-body { display: none; }
+  .chapter-group.open .ch-body { display: block; }
+  /* ═══════════ 论述素材库样式 ═══════════ */
+  /* 横向滚动行容器 */
+  .scroll-row-wrapper {
+    position: relative; display: flex; align-items: center; gap: 0;
+  }
+  .scroll-row-wrapper .scroll-arrow {
+    flex: 0 0 auto; width: 2em; height: 2em; border-radius: 50%;
+    border: 0.12em solid #d4cfc2; background: rgba(253,251,246,0.9);
+    color: #8a8578; font-size: 0.8rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0;
+  }
+  .scroll-row-wrapper .scroll-arrow:hover {
+    background: #7b9b6a; border-color: #7b9b6a; color: #fff;
+  }
+  /* 左侧箭头 */
+  .scroll-row-wrapper .scroll-arrow.arrow-left { margin-right: 0.3rem; }
+  /* 右侧箭头 */
+  .scroll-row-wrapper .scroll-arrow.arrow-right { margin-left: 0.3rem; }
+  /* 横向滚动容器 */
+  .scroll-row {
+    display: flex; gap: 1rem; overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.5rem 0.25rem 1rem;
+    scrollbar-width: thin; scrollbar-color: #c5c0b3 transparent;
+    flex: 1; cursor: grab;
+  }
+  .scroll-row:active { cursor: grabbing; }
+  .scroll-row::-webkit-scrollbar { height: 6px; }
+  .scroll-row::-webkit-scrollbar-track { background: transparent; }
+  .scroll-row::-webkit-scrollbar-thumb { background: #d4cfc2; border-radius: 10px; }
+  .scroll-row::-webkit-scrollbar-thumb:hover { background: #b0ab9e; }
+  /* 素材卡片 */
+  .material-card {
+    --ink: #4a3f35; --paper-line: #e8e2d5; --bg: #fdfbf6;
+    position: relative; flex: 0 0 260px;
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(
+      transparent 0px, transparent 26px,
+      var(--paper-line) 26px, var(--paper-line) 27px
+    );
+    border: 0.15em solid var(--ink);
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    box-shadow: 0.2em 0.2em 0 rgba(74,63,53,0.08);
+    padding: 1.2em 0.9em 0.85em;
+    scroll-snap-align: start;
+    transition: transform 0.3s cubic-bezier(0.175,0.885,0.32,1.275), box-shadow 0.3s;
+    cursor: pointer; display: flex; flex-direction: column;
+  }
+  .material-card:hover {
+    transform: translateY(-0.15em) rotate(0.2deg);
+    box-shadow: 0.3em 0.4em 0 rgba(74,63,53,0.13);
+  }
+  .material-card .mc-type {
+    display: inline-block; font-size: 0.65rem; font-weight: 700; padding: 0.15em 0.55em;
+    border-radius: 3px 8px 3px 7px; letter-spacing: 0.03em; margin-bottom: 0.5em;
+    font-family: "Noto Serif SC", serif; width: fit-content;
+  }
+  .material-card .mc-type.subtitle { background: #e8f0e3; color: #5f7d50; border: 0.07em solid #b8d4a8; }
+  .material-card .mc-type.quote    { background: #fef3e1; color: #b87a2b; border: 0.07em solid #f0c78e; }
+  .material-card .mc-content {
+    font-size: 0.88rem; color: #3d3a2e; line-height: 1.65; flex: 1;
+    display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical;
+    overflow: hidden; margin-bottom: 0.5em;
+  }
+  .material-card .mc-tags { display: flex; flex-wrap: wrap; gap: 0.3em; margin-bottom: 0.5em; }
+  .material-card .mc-tags span {
+    font-size: 0.62rem; background: #f7f4e8; color: #8a8578; padding: 0.15em 0.5em;
+    border-radius: 10px; border: 0.06em solid #e5e0d3;
+  }
+  .material-card .mc-actions {
+    display: flex; justify-content: flex-end; gap: 0.5em; padding-top: 0.4em;
+    border-top: 0.05em dashed #e5e0d3;
+  }
+  .material-card .mc-actions button {
+    background: none; border: none; cursor: pointer; font-size: 1rem;
+    padding: 0.2em 0.35em; border-radius: 6px; transition: all 0.2s;
+  }
+  .material-card .mc-actions .btn-copy:hover { background: #e8f0e3; }
+  .material-card .mc-actions .btn-fav:hover { background: #fef3e1; }
+  .material-card .mc-actions .btn-fav.faved { color: #f0b429; }
+  .material-card .mc-edit-actions {
+    display: none; position: absolute; top: 0.35em; right: 0.5em; gap: 0.25em;
+  }
+  .material-card .mc-edit-actions button {
+    font-size: 0.72rem; background: rgba(253,250,245,0.9); border: 0.08em solid #d4cfc2;
+    border-radius: 6px; cursor: pointer; padding: 0.15em 0.4em; transition: all 0.2s;
+  }
+  .material-card .mc-edit-actions button:hover { background: #fff; border-color: #4a3f35; }
+  .material-card .mc-edit-actions button.del-btn:hover { background: #fff0f0; border-color: #e06060; color: #c03030; }
+  /* 素材详情弹窗 */
+  .material-detail-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 100; align-items: center; justify-content: center; padding: 1.5rem;
+  }
+  .material-detail-overlay.active { display: flex; }
+  .material-detail-card {
+    background: #fdfbf6; border: 0.15em solid #4a3f35;
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    padding: 2em 1.5em 1.5em; max-width: 560px; width: 100%; max-height: 80vh;
+    overflow-y: auto; position: relative; box-shadow: 0.5em 0.5em 0 rgba(74,63,53,0.12);
+  }
+  .material-detail-card .md-close {
+    position: absolute; top: 0.6em; right: 0.8em;
+    font-size: 1.3rem; background: none; border: none; cursor: pointer;
+    color: #8a8578; transition: color 0.2s;
+  }
+  .material-detail-card .md-close:hover { color: #3d3a2e; }
+  .material-detail-card .md-content { font-size: 0.95rem; color: #3d3a2e; line-height: 1.8; white-space: pre-wrap; }
+  /* 管理员入口 */
+  .admin-entry { position: fixed; bottom: 1.2rem; right: 1.2rem; z-index: 50; }
+  .admin-entry button {
+    background: rgba(253,250,245,0.85); border: 0.1em solid #d4cfc2; border-radius: 50%;
+    width: 2.6em; height: 2.6em; font-size: 1.1rem; cursor: pointer;
+    transition: all 0.25s; box-shadow: 0 0.1em 0.3em rgba(0,0,0,0.06);
+  }
+  .admin-entry button:hover { background: #fff; border-color: #4a3f35; }
+  /* 管理员密码弹窗 */
+  .admin-modal { display: none; }
+  .admin-modal.active { display: flex; }
+  /* 管理表单弹窗 */
+  .edit-modal { display: none; }
+  .edit-modal.active { display: flex; }
+  /* 素材库空状态 */
+  .materials-empty { text-align: center; padding: 3rem 1rem; color: #8a8578; }
+  .materials-empty .empty-icon { font-size: 3rem; margin-bottom: 0.5rem; }
+  /* ── 移动端适配 ── */
+  @media (max-width: 640px) {
+    /* 素材卡片 */
+    .material-card { flex: 0 0 220px; padding: 1em 0.65em 0.7em; }
+    .material-card .mc-content { font-size: 0.8rem; -webkit-line-clamp: 4; }
+    .material-detail-card { padding: 1.5em 1em 1em; max-width: 95vw; }
+    /* 滚动箭头 */
+    .scroll-row-wrapper .scroll-arrow { width: 1.6em; height: 1.6em; font-size: 0.7rem; }
+    /* 导航栏 */
+    nav .max-w-3xl { padding-left: 0.5rem; padding-right: 0.5rem; }
+    nav .text-lg { font-size: 0.95rem; }
+    nav button { font-size: 0.72rem !important; padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+    /* 弹窗 */
+    .quiz-card-scene { max-width: 92vw; }
+    .quiz-card { min-height: 300px; }
+    .quiz-card .quiz-card-img { height: 120px; }
+    .quiz-card .quiz-card-title { font-size: 1rem; }
+    .quiz-card .quiz-card-actions button { font-size: 0.75rem; }
+    /* 管理弹窗 */
+    #adminModal .max-w-sm, #editModal .max-w-lg, #nicknameModal .max-w-sm {
+      max-width: 92vw !important; margin: 0 0.5rem;
+    }
+    /* 素材子Tab */
+    #subTabSystem, #subTabMine { font-size: 0.75rem; padding: 0.3em 0.6em; }
+    /* 搜索栏 */
+    #materialSearch { font-size: 0.8rem; }
+    #materialsToolbar .flex.items-center.gap-3 { flex-wrap: wrap; gap: 0.5rem; }
+    #btnShowFavs { font-size: 0.75rem; padding: 0.5em 0.7em; }
+    /* 标签筛选 */
+    #tagFilterBar { gap: 0.3rem; }
+    #tagFilterBar button { font-size: 0.65rem; padding: 0.2em 0.5em; }
+    /* 昵称行 */
+    #nicknameRow { flex-wrap: wrap; gap: 0.5rem; padding: 0.7rem; }
+    #nicknameRow .text-xs { display: none; }
+    /* 管理入口 */
+    .admin-entry { bottom: 0.8rem; right: 0.8rem; }
+    .admin-entry button { width: 2.2em; height: 2.2em; font-size: 1rem; }
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- ═══════════════════ 水面背景 Canvas ═══════════════════ -->
+<canvas id="waterBg" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:0;pointer-events:none;"></canvas>
+<!-- 呼吸渐变背景 -->
+<div id="breathBg" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:1;pointer-events:none;
+  background: linear-gradient(135deg,
+    rgba(253,250,245,0.3) 0%,
+    rgba(247,244,232,0.25) 25%,
+    rgba(245,240,225,0.35) 50%,
+    rgba(250,247,240,0.25) 75%,
+    rgba(253,250,245,0.3) 100%
+  );
+  background-size: 400% 400%;
+  animation: breathGradient 12s ease-in-out infinite;
+"></div>
+
+<!-- ═══════════════════ 顶部导航栏 ═══════════════════ -->
+<nav class="sticky top-0 z-50 bg-white/92 backdrop-blur border-b border-warm-200 shadow-sm relative" style="z-index:10;">
+  <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="text-xl">🏠</span>
+      <span class="font-bold text-warm-600 text-lg">戏影小屋</span>
+    </div>
+    <div class="flex items-center gap-2">
+    <div class="flex gap-1 bg-warm-100 rounded-lg p-1">
+      <!-- 模块切换按钮 -->
+      <button id="tabSchedule" onclick="switchTab('schedule')"
+              class="px-3 py-1.5 text-sm rounded-md font-medium transition-all
+                     bg-sage-500 text-white shadow-sm">
+        📅 每日时间表
+      </button>
+      <button id="tabGlossary" onclick="switchTab('glossary')"
+              class="px-3 py-1.5 text-sm rounded-md font-medium transition-all
+                     text-warm-500 hover:bg-warm-200">
+        📖 名词小册子
+      </button>
+      <button id="tabMaterials" onclick="switchTab('materials')"
+              class="px-3 py-1.5 text-sm rounded-md font-medium transition-all
+                     text-warm-500 hover:bg-warm-200">
+        📦 论述素材库
+      </button>
+    </div>
+    <button id="soundToggle" onclick="toggleSound()"
+            class="w-8 h-8 flex items-center justify-center rounded-full text-sm
+                   bg-warm-100 text-warm-500 hover:bg-warm-200 transition-colors"
+            title="音效开关">🔊</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════ 主容器 ═══════════════════ -->
+<div class="max-w-3xl mx-auto px-4 py-6 relative" style="z-index:5;">
+
+<!-- ================================================================ -->
+<!--  模块一：暑期每日复习时间表                                      -->
+<!-- ================================================================ -->
+<div id="moduleSchedule">
+
+  <!-- ── 考研倒计时 ── -->
+  <div class="doodle-panel text-center" data-label="⏳ 考研倒计时" style="--accent:#ff8ba7;">
+    <p class="text-sm mb-1" style="color:#4a3f35;">2026 年全国硕士研究生招生考试初试</p>
+    <p class="text-4xl font-bold font-display" style="color:#4a3f35; letter-spacing:0.04em;" id="countdownText">加载中…</p>
+    <p class="text-xs mt-1" style="color:#8a8578;">预计考试日期：2026年12月19日（以官方公告为准）</p>
+  </div>
+
+  <!-- ── 进度概览 ── -->
+  <div class="doodle-panel" data-label="📊 今日进度" style="--accent:#7b9b6a;">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-sm font-medium" style="color:#4a3f35;">今日完成进度</span>
+      <span class="text-sm" style="color:#8a8578;" id="progressLabel">0/12</span>
+    </div>
+    <div class="w-full bg-warm-100 rounded-full h-3 overflow-hidden" style="background:#e8e2d5;">
+      <div class="progress-fill h-full rounded-full" style="width:0%;background:#7b9b6a;" id="progressBar"></div>
+    </div>
+    <div class="flex items-center justify-between mt-3 text-sm">
+      <span style="color:#8a8578;">🔥 连续打卡 <strong style="color:#7b9b6a;" id="streakDays">0</strong> 天</span>
+      <span style="color:#8a8578;" id="todayStatus">今天尚未开始</span>
+    </div>
+  </div>
+
+  <!-- ── 时间表卡片 ── -->
+  <div class="space-y-3 mb-6" id="scheduleList">
+    <!-- JS 动态生成 -->
+  </div>
+
+  <!-- ── 底部每日提示 ── -->
+  <div class="bg-sage-500/10 border border-sage-400/30 rounded-xl p-4 text-center">
+    <p class="text-sm text-sage-700 font-medium">
+      💡 今日任务：完成背诵后读1篇专业小论文，整理3个核心论点+2个可复用案例
+    </p>
+  </div>
+</div>
+
+<!-- ================================================================ -->
+<!--  模块二：艺术概论名词解释小册子                                  -->
+<!-- ================================================================ -->
+<div id="moduleGlossary" class="hidden">
+
+  <!-- ── 顶部操作栏 ── -->
+  <div class="flex items-center justify-between mb-5">
+    <h2 class="text-lg font-bold text-warm-600">📖 《艺术学概论》名词解释手册</h2>
+    <!-- 随机抽背按钮 -->
+    <button onclick="randomQuiz()"
+            class="px-4 py-2 bg-sage-500 text-white text-sm font-medium rounded-lg
+                   hover:bg-sage-600 transition-colors shadow-sm">
+      🎲 随机抽背
+    </button>
+  </div>
+  <p class="text-xs text-warm-400 -mt-3 mb-5">彭吉象 · 共 <strong>82</strong> 条 · 点击卡片展开/收起</p>
+
+  <!-- ── 章节列表 ── -->
+  <div class="space-y-3" id="glossaryChapterList">
+    <!-- JS 动态生成 -->
+  </div>
+
+  <p class="text-center text-xs text-warm-400 mt-8 pb-8">
+    《艺术学概论》名词解释手册 · 彭吉象 · 仅供学习参考
+  </p>
+</div>
+
+<!-- ================================================================ -->
+<!--  模块三：戏影考研论述素材库                                    -->
+<!-- ================================================================ -->
+<div id="moduleMaterials" class="hidden">
+
+  <!-- ── 子Tab：系统素材 / 我的素材 ── -->
+  <div class="flex gap-1 bg-warm-100 rounded-lg p-1 mb-4 w-fit">
+    <button id="subTabSystem" onclick="switchSubTab('system')"
+            class="px-4 py-1.5 text-sm rounded-md font-medium transition-all
+                   bg-sage-500 text-white shadow-sm">
+      📚 系统素材
+    </button>
+    <button id="subTabMine" onclick="switchSubTab('mine')"
+            class="px-4 py-1.5 text-sm rounded-md font-medium transition-all
+                   text-warm-500 hover:bg-warm-200">
+      📝 我的素材
+    </button>
+  </div>
+
+  <!-- ── 我的素材：昵称行 ── -->
+  <div id="nicknameRow" class="hidden mb-4 flex items-center gap-3 bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3">
+    <span class="text-sm text-yellow-700 font-medium whitespace-nowrap">🧑 你的昵称：</span>
+    <input type="text" id="studentNameInput" placeholder="输入昵称识别你的素材（换设备用相同昵称可找回）"
+           class="flex-1 px-3 py-1.5 rounded-lg border border-yellow-300 bg-white text-sm
+                  text-warm-600 focus:outline-none focus:border-sage-400"
+           onchange="saveStudentName()">
+  </div>
+
+  <!-- ── 搜索和标签筛选栏 ── -->
+  <div class="mb-5 space-y-3" id="materialsToolbar">
+    <div class="flex items-center gap-3">
+      <div class="flex-1 relative">
+        <input type="text" id="materialSearch" placeholder="🔍 搜索小标题或金句内容…"
+               class="w-full px-4 py-2.5 rounded-xl border border-warm-200 bg-white/90 text-sm
+                      text-warm-600 placeholder-warm-400 focus:outline-none focus:border-sage-400
+                      transition-colors">
+      </div>
+      <button id="btnShowFavs" onclick="toggleFavFilter()"
+              class="px-3 py-2.5 rounded-xl border border-warm-200 bg-white/90 text-sm
+                     text-warm-400 hover:text-yellow-500 hover:border-yellow-400 transition-colors
+                     whitespace-nowrap">
+        ⭐ 收藏
+      </button>
+    </div>
+    <!-- 标签筛选条 -->
+    <div class="flex flex-wrap gap-1.5" id="tagFilterBar">
+      <button class="tag-filter-btn px-2.5 py-1 text-xs rounded-full bg-sage-500 text-white
+                     font-medium transition-all" data-tag="*">
+        全部
+      </button>
+      <!-- JS 动态生成 -->
+    </div>
+    <!-- 收藏筛选激活提示 -->
+    <div class="hidden text-xs text-yellow-600 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-1.5" id="favActiveHint">
+      ⭐ 正在显示收藏的素材 · <button class="underline hover:text-yellow-800" onclick="toggleFavFilter()">取消筛选</button>
+    </div>
+  </div>
+
+  <!-- ── 素材列表（按专题分组，横向滚动） ── -->
+  <div class="space-y-6" id="materialsList">
+    <!-- JS 动态生成 -->
+  </div>
+
+  <p class="text-center text-xs text-warm-400 mt-8 pb-8">
+    戏影考研论述素材库 · 精选小标题与万能金句 · 仅供学习参考
+  </p>
+</div>
+
+</div><!-- /主容器 -->
+
+<!-- ═══════════════════ 管理员入口 ═══════════════════ -->
+<div class="admin-entry" id="adminEntry">
+  <button onclick="showAdminLogin()" title="管理员入口">🔒</button>
+</div>
+
+<!-- ═══════════════════ 管理员密码弹窗 ═══════════════════ -->
+<div class="modal-overlay admin-modal fixed inset-0 bg-black/40 items-center justify-center p-4" id="adminModal" style="z-index:110;">
+  <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 relative">
+    <button onclick="closeAdminLogin()" class="absolute top-3 right-3 text-warm-400 hover:text-warm-600 text-xl leading-none">&times;</button>
+    <h3 class="font-bold text-warm-600 text-lg mb-1">🔒 管理员验证</h3>
+    <p class="text-xs text-warm-400 mb-4">请输入管理员密码以进入编辑模式</p>
+    <input type="password" id="adminPassword" placeholder="请输入密码"
+           class="w-full px-4 py-2.5 rounded-xl border border-warm-200 bg-white text-sm
+                  text-warm-600 focus:outline-none focus:border-sage-400 mb-3"
+           onkeydown="if(event.key==='Enter')verifyAdmin()">
+    <div class="flex gap-2">
+      <button onclick="verifyAdmin()"
+              class="flex-1 px-4 py-2 bg-sage-500 text-white text-sm font-medium rounded-lg
+                     hover:bg-sage-600 transition-colors">
+        确认
+      </button>
+      <button onclick="closeAdminLogin()"
+              class="px-4 py-2 border border-warm-200 text-warm-500 text-sm font-medium rounded-lg
+                     hover:bg-warm-50 transition-colors">
+        取消
+      </button>
+    </div>
+    <p class="text-xs text-red-400 mt-2 hidden" id="adminError">密码错误，请重试</p>
+  </div>
+</div>
+
+<!-- ═══════════════════ 素材详情弹窗 ═══════════════════ -->
+<div class="material-detail-overlay" id="materialDetailOverlay">
+  <div class="material-detail-card">
+    <button class="md-close" onclick="closeMaterialDetail()">&times;</button>
+    <div id="materialDetailContent"></div>
+    <div class="flex gap-2 mt-4 pt-3 border-t border-dashed border-warm-200">
+      <button onclick="copyMaterialDetail()"
+              class="flex-1 px-4 py-2 bg-sage-500 text-white text-sm font-medium rounded-lg
+                     hover:bg-sage-600 transition-colors">
+        📋 一键复制
+      </button>
+      <button id="detailFavBtn" onclick="toggleFavDetail()"
+              class="px-4 py-2 border border-warm-200 text-warm-500 text-sm font-medium rounded-lg
+                     hover:bg-warm-50 transition-colors">
+        ⭐ 收藏
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ 编辑素材弹窗 ═══════════════════ -->
+<div class="modal-overlay edit-modal fixed inset-0 bg-black/40 items-center justify-center p-4" id="editModal" style="z-index:120;">
+  <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto">
+    <button onclick="closeEditModal()" class="absolute top-3 right-3 text-warm-400 hover:text-warm-600 text-xl leading-none">&times;</button>
+    <h3 class="font-bold text-warm-600 text-lg mb-4" id="editModalTitle">添加素材</h3>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs text-warm-500 font-medium">类型</label>
+        <select id="editType" class="w-full px-3 py-2 rounded-lg border border-warm-200 text-sm text-warm-600">
+          <option value="subtitle">🏷 小标题</option>
+          <option value="quote">💬 万能金句</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-warm-500 font-medium">内容 *</label>
+        <textarea id="editContent" rows="4" placeholder="输入小标题或金句内容…"
+                  class="w-full px-3 py-2 rounded-lg border border-warm-200 text-sm text-warm-600
+                         focus:outline-none focus:border-sage-400 resize-y"></textarea>
+      </div>
+      <div>
+        <label class="text-xs text-warm-500 font-medium">专题分类</label>
+        <input type="text" id="editTopic" placeholder="如：电视剧"
+               class="w-full px-3 py-2 rounded-lg border border-warm-200 text-sm text-warm-600
+                      focus:outline-none focus:border-sage-400">
+      </div>
+      <div>
+        <label class="text-xs text-warm-500 font-medium">子分类</label>
+        <input type="text" id="editSubtopic" placeholder="如：新主流电视剧"
+               class="w-full px-3 py-2 rounded-lg border border-warm-200 text-sm text-warm-600
+                      focus:outline-none focus:border-sage-400">
+      </div>
+      <div>
+        <label class="text-xs text-warm-500 font-medium">标签（逗号分隔）</label>
+        <input type="text" id="editTags" placeholder="如：电视剧, 新主流, 叙事策略"
+               class="w-full px-3 py-2 rounded-lg border border-warm-200 text-sm text-warm-600
+                      focus:outline-none focus:border-sage-400">
+      </div>
+      <div>
+        <label class="text-xs text-warm-500 font-medium">背景/上下文（可选）</label>
+        <textarea id="editContext" rows="2" placeholder="素材的出处、案例或使用说明…"
+                  class="w-full px-3 py-2 rounded-lg border border-warm-200 text-sm text-warm-600
+                         focus:outline-none focus:border-sage-400 resize-y"></textarea>
+      </div>
+    </div>
+    <div class="flex gap-2 mt-4">
+      <button onclick="saveMaterial()"
+              class="flex-1 px-4 py-2 bg-sage-500 text-white text-sm font-medium rounded-lg
+                     hover:bg-sage-600 transition-colors">
+        💾 保存
+      </button>
+      <button onclick="closeEditModal()"
+              class="px-4 py-2 border border-warm-200 text-warm-500 text-sm font-medium rounded-lg
+                     hover:bg-warm-50 transition-colors">
+        取消
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ 素材数据文件（本地备用） ═══════════════════ -->
+<script src="materials-data.js"></script>
+<!-- ═══════════════════ Supabase 初始化 ═══════════════════ -->
+<script>
+const SUPABASE_URL = 'https://zjoqzswuunkrgjhrjyzg.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpqb3F6c3d1dW5rcmdqaHJqeXpnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjU2MDQsImV4cCI6MjA5OTg0MTYwNH0.5EQ3xp2TRE0_cRhDRS-KN5MvqO4z7B0nu8d5-OR0jNI';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+</script>
+
+<!-- ═══════════════════ 随机抽背弹窗 ═══════════════════ -->
+<div class="modal-overlay fixed inset-0 bg-black/40 items-center justify-center p-4" id="quizModal" style="z-index:100;">
+  <div class="quiz-card-scene">
+    <div class="quiz-card" id="quizCardInner">
+      <!-- 正面：题目 -->
+      <div class="quiz-face quiz-front">
+        <button onclick="closeQuiz()" style="position:absolute;top:8px;right:12px;z-index:20;background:none;border:none;color:rgba(255,255,255,0.8);font-size:1.3rem;cursor:pointer;">&times;</button>
+        <div class="quiz-card-img">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 5H4V19L13.2923 9.70649C13.6828 9.31595 14.3159 9.31591 14.7065 9.70641L20 15.0104V5ZM2 3.9934C2 3.44476 2.45531 3 2.9918 3H21.0082C21.556 3 22 3.44495 22 3.9934V20.0066C22 20.5552 21.5447 21 21.0082 21H2.9918C2.44405 21 2 20.5551 2 20.0066V3.9934ZM8 11C6.89543 11 6 10.1046 6 9C6 7.89543 6.89543 7 8 7C9.10457 7 10 7.89543 10 9C10 10.1046 9.10457 11 8 11Z"></path></svg>
+        </div>
+        <div class="quiz-card-content">
+          <p class="quiz-card-chapter" id="quizChapter"></p>
+          <p class="quiz-card-title" id="quizName"></p>
+        </div>
+        <div class="quiz-card-actions">
+          <button onclick="flipQuizCard()" id="quizShowBtn" class="btn-show">显示答案</button>
+          <button onclick="randomQuiz()" class="btn-next">换一题</button>
+        </div>
+      </div>
+      <!-- 背面：答案 -->
+      <div class="quiz-face quiz-back">
+        <button onclick="flipQuizCard()" style="position:absolute;top:8px;right:12px;z-index:20;background:none;border:none;color:rgba(255,255,255,0.8);font-size:1.3rem;cursor:pointer;">&times;</button>
+        <div class="quiz-card-img" style="height:100px;">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"></path></svg>
+        </div>
+        <div class="quiz-card-content">
+          <p class="quiz-card-title" id="quizBackName"></p>
+          <div class="quiz-card-desc">
+            <p id="quizDef"></p>
+            <p class="quiz-card-extra" id="quizExtra"></p>
+          </div>
+        </div>
+        <div class="quiz-card-actions">
+          <button onclick="flipQuizCard()" class="btn-show">翻回题目</button>
+          <button onclick="randomQuiz()" class="btn-next">换一题</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ 脚本 ═══════════════════ -->
+<script>
+// ====================================================================
+//  【修改区1】考研日期配置 —— 修改这里调整倒计时目标日期
+// ====================================================================
+const EXAM_YEAR = 2026;
+const EXAM_MONTH = 12;  // 12月
+const EXAM_DAY = 19;    // 通常为12月倒数第二个周六（2026年为19日）
+
+// ====================================================================
+//  【修改区2】暑期每日时间表 —— 增删改任务直接改这个数组
+//  每个任务：{ id: 唯一标识, time: 时间段, task: 任务描述, icon: emoji }
+// ====================================================================
+const scheduleData = [
+  { id: 's1',  time: '7:30-8:00',   task: '起床、早饭',                      icon: '🌅' },
+  { id: 's2',  time: '8:00-9:30',   task: '英语单词背诵+复习前一天旧词',      icon: '📖' },
+  { id: 's3',  time: '9:30-11:30',  task: '艺术概论章节背诵',                  icon: '🎨' },
+  { id: 's4',  time: '11:30-12:00', task: '上午背诵内容复盘',                  icon: '📝' },
+  { id: 's5',  time: '12:00-14:00', task: '午饭+午休',                        icon: '🍚' },
+  { id: 's6',  time: '14:00-16:00', task: '英语阅读真题精做',                  icon: '📰' },
+  { id: 's7',  time: '16:00-18:00', task: '当代广播电视概论章节背诵',          icon: '📺' },
+  { id: 's8',  time: '18:00-19:00', task: '晚饭+散步休息',                    icon: '🚶' },
+  { id: 's9',  time: '19:00-20:30', task: '政治强化班+1000题对应章节练习',     icon: '🏛️' },
+  { id: 's10', time: '20:30-21:30', task: '专业小论文精读整理',                icon: '📄' },
+  { id: 's11', time: '21:30-22:00', task: '全天内容复盘+列第二天复习计划',     icon: '✅' },
+  { id: 's12', time: '22:00后',     task: '休息',                              icon: '🌙' },
+];
+
+// ====================================================================
+//  【修改区3】名词解释数据 —— 增删改名词直接改这个数组
+//  结构：{ chapter: 章节名, terms: [{ name, def, extra? }] }
+//  按《艺术学概论》彭吉象版章节编排
+// ====================================================================
+const glossaryData = [
+  { chapter: '第一章 艺术的本质与特征', terms: [
+    { name: '客观精神说', def: '从客观唯心主义出发，认为艺术是"理念"或者客观"宇宙精神"的体现。代表人物：柏拉图、黑格尔、刘勰、朱熹。', extra: '柏拉图：理性世界第一性，感性世界第二性，艺术世界第三性，艺术是"摹本的摹本，影子的影子"。<br>黑格尔："美（艺术）就是理念的感性显现"。<br>刘勰："文以载道说"。<br>朱熹：文是载道的简单工具。' },
+    { name: '主观精神说', def: '从主观唯心主义出发，认为艺术是"自我意识的表现"，是"生命本体的冲动"。代表人物：康德、尼采、严羽、袁宏道。', extra: '康德：艺术是天才的产物，自由的艺术不夹杂任何利害关系。<br>尼采：人的主观意志是万事万物的主宰，提出日神精神（梦）和酒神精神（醉）。<br>严羽："妙悟说"。<br>袁宏道："性灵说"。' },
+    { name: '模仿说（再现说）', def: '认为艺术是对现实的"模仿"，后来发展为艺术是社会生活的再现。代表人物：亚里士多德、车尔尼雪夫斯基。', extra: '亚里士多德：艺术是对现实的模仿，艺术比现实世界更加真实。<br>车尔尼雪夫斯基：从"美是生活"出发，认为艺术是对现实的"再现"。<br>评价：肯定现实世界的真实性，但一定程度上贬低了艺术美——艺术来源于生活而高于生活。' }
+  ]},
+  { chapter: '第二章 艺术的起源', terms: [
+    { name: '模仿说（艺术起源）', def: '最古老的一种说法，认为艺术起源于人类模仿自然和现实生活的本能冲动。代表人物：德谟克利特、亚里士多德。', extra: '德谟克利特：艺术是对自然的模仿（"从蜘蛛学会织布，从燕子学会造房子，从天鹅学会唱歌"）。<br>亚里士多德：模仿是人的本能，所有文艺都是模仿。<br>评价：朴素唯物主义，但只触及表面，未揭示本质。' },
+    { name: '游戏说', def: '认为艺术活动起源于人类所具有的游戏本能，将过剩精力运用到没有功利目的的活动中。代表人物：席勒、斯宾塞。', extra: '席勒：《美育书简》中提出，感性冲动和理性冲动通过游戏冲动协调，游戏本能是艺术创作的动机。<br>斯宾塞：人比低等动物有更多过剩精力，艺术和游戏是过剩精力的发泄。<br>评价：揭示物质生产达到一定水平后艺术才可能诞生，但脱离了社会实践。' },
+    { name: '表现说', def: '西方现代主义文艺思潮的主要理论基础，强调艺术应当表现自我和人的情感。代表人物：托尔斯泰、克罗齐、科林伍德、苏珊·朗格。', extra: '托尔斯泰：艺术起源于传达情感的需要。<br>克罗齐：直觉即表现，艺术的本质是直觉。<br>科林伍德：只有表现情感的艺术才是真正的艺术。<br>苏珊·朗格：艺术是情感的表现，艺术活动在于创造表现人类情感的符号形式。<br>评价：太过于强调情感，脱离了人类社会实践。' },
+    { name: '巫术说', def: '认为艺术起源于人类的巫术活动，起源于对自然的敬畏和用巫术控制自然的愿望。哲学基础是万物有灵观念。代表人物：爱德华·泰勒、弗雷泽。', extra: '泰勒：《原始文化》中指出，原始人认为万物有灵，且都可以与人交感。<br>弗雷泽：《金枝》中指出原始部落的一切风俗、仪式和信仰都起源于交感巫术。<br>评价：原始艺术活动具有明显的巫术动机，但归根结底离不开人类的实践活动。' },
+    { name: '劳动说', def: '在我国文艺理论界占主导地位，认为艺术起源于人类的劳动实践。代表人物：希尔恩、普列汉诺夫。', extra: '希尔恩：《艺术的起源》中论述艺术与劳动的关系。<br>普列汉诺夫：《没有地址的信》中系统论述了艺术起源于劳动。<br>评价：劳动是艺术起源的根本原因，但艺术起源很可能是多元的而非单一的。' },
+    { name: '多元决定论', def: '认为社会发展不是一元决定的，而是多元决定的，任何文化现象的产生都有多种多样的复杂原因。代表人物：阿尔都塞、希尔恩。', extra: '阿尔都塞：提出多元决定论，社会发展是多元决定的。<br>希尔恩：艺术是综合性现象，需从社会学、人类学、心理学等综合研究。<br>总结：艺术的产生经历了由实用到审美、以巫术为中介、以劳动为前提的漫长过程，根本归结于人类的实践活动。' }
+  ]},
+  { chapter: '第三章 艺术的功能与艺术教育', terms: [
+    { name: '艺术教育', def: '艺术教育是美育的核心和主要手段，根本目标是培养全面发展的人，承担着开启人的感知力、理解力、想象力、创造力，使人的内心情感和谐发展的重任。', extra: '广义：美育的核心内容，根本目标是培养全面发展的人。<br>狭义：为培养艺术家或专业艺术人才所进行的各种理论和实践教育。' },
+    { name: '美育', def: '即审美教育。席勒在《美育书简》中正式提出的概念，认为美育可以使人重新获得自由、和谐、全面的发展，实现人性的复归。', extra: '王国维：应将美育与德育、智育相提并论。<br>蔡元培：将美育确定为新式教育方针内容之一，提出"以美育代宗教"。' }
+  ]},
+  { chapter: '第四章 文化系统中的艺术', terms: [] },
+  { chapter: '第五章 实用艺术', terms: [
+    { name: '实用艺术', def: '实用与审美相结合的表现性空间艺术，主要包括建筑艺术、园林艺术、工艺美术与现代设计等。既有实用价值，又有审美价值。', extra: '审美特征：实用性与审美性有机统一、表现性与形式美有机统一、民族性与时代性有机统一。' },
+    { name: '建筑艺术', def: '按照美的规律，运用建筑艺术独特的艺术语言，使建筑形象具有文化价值和审美价值，具有象征性和形式美，体现出民族性和时代感。', extra: '维特鲁威提出建筑三原则："实用、坚固、美观"。<br>艺术语言和表现手段：空间、形体、比例、均衡、节奏、色彩、装饰等。例如：故宫、哥特式建筑。' },
+    { name: '园林艺术', def: '在一定的地域运用工程技术和艺术手段，通过改造地形、种植花草、营造建筑和布置园路等途径创作而成的自然环境和游憩境域。广义来讲也是建筑艺术中的一种类型。', extra: '世界三大园林体系：东方园林（中国园林为代表）、欧洲园林（法国园林为代表）、阿拉伯式园林。<br>中国园林运用借景、对景、隔景、分景等手法。' },
+    { name: '工艺美术', def: '在造型和外观上具有审美价值，与人类的生活用品或生活环境相关的一类工艺美术品的总称。直接受到物质材料和生产技术的制约，具有鲜明的时代风格和民族特色。', extra: '实用工艺美术品应适用、经济、美观。特征为造型美。<br>现代设计主要分为：产品设计、环境设计、视觉设计。' }
+  ]},
+  { chapter: '第六章 造型艺术', terms: [
+    { name: '造型艺术', def: '运用一定的物质材料（颜料、纸张、泥石、木料等），通过塑造静态的视觉形象来反映社会生活与表现艺术家思想情感。是一种再现性空间艺术，静态的视觉艺术。包括绘画、雕塑、摄影艺术、书法艺术等。', extra: '审美特征：造型性与直观性、瞬间性与永固性、再现性与表现性。' },
+    { name: '绘画艺术', def: '造型艺术中最主要的一种艺术形式。运用线条、色彩和形体等艺术语言，通过构图、造型和设色等艺术手段，在二度空间（平面）里塑造出静态的视觉形象的艺术。分为东方绘画和西方绘画两大体系。', extra: '中国画特点：工具材料为毛笔、墨、宣纸或绢帛；散点透视；诗文、书法、篆刻有机结合；追求"神形兼备""气韵生动"。<br>西方绘画追求对象的真实和环境的真实，讲究比例、明暗、透视、解剖等科学法则。' },
+    { name: '雕塑艺术', def: '雕塑是立体（三度空间）的空间艺术和视觉艺术，用一定的物质材料制作出具有实体形象的艺术品，因制作方法主要是雕刻和塑造两大类，故称雕塑。', extra: '' },
+    { name: '摄影艺术', def: '摄影师运用照相机作为基本工具，根据创作构思将人物或景物拍摄下来，经过暗房工艺处理，塑造出可视的艺术形象，反映社会生活与自然现象，表达作者思想情感的一种艺术样式。', extra: '特征：纪实性与艺术性的统一。' },
+    { name: '肖像摄影', def: '又称人物摄影，以表现人物形象为主的摄影，包括特写镜头、头像、半身像、全身群像等。应通过人物的姿态、动作、外貌和面部表情，展示人物的思想感情、性格特征和精神气质。', extra: '' },
+    { name: '风光摄影', def: '以表现大自然的风景为主的摄影。不但要表现大自然的美，更需要表现人对自然美的感受，传达摄影师对自然的审美感受和情感体验。', extra: '一般分为自然风景、都市风景、乡村风景等。' },
+    { name: '舞台摄影', def: '以舞台演出为拍摄对象的一种摄影艺术形式。需要较高的摄影造型技术，还需对所拍摄的艺术表演有较全面的了解，充分展现舞台艺术的风采和演员高超的表演水平。', extra: '' },
+    { name: '体育摄影', def: '以各种体育运动或竞赛中运动员的技术水平、健美姿态和优异成绩为拍摄对象的一种摄影艺术形式。大多采用抓拍方式，用较高的快门速度抓取动态，具有高度的真实感和强烈的现场感。', extra: '' },
+    { name: '建筑摄影', def: '摄影艺术的一个品种，摄影师运用一定的摄影技术和手段，专门拍摄精心挑选出来的建筑物，将摄影美和建筑美结合起来的一种方式。', extra: '' },
+    { name: '绘画主义摄影', def: '19世纪中叶起源于英国，是摄影艺术史上最早形成、影响最广的一个流派。在创作上追求绘画效果，作品形式从构图布局到用光影调均遵循严谨的法则。', extra: '' },
+    { name: '纪实主义摄影', def: '至今仍是摄影艺术中最重要的一个流派。从照相机能如实还原客观事物形貌的特点出发，强调摄影的纪实性，注重直接而逼真地再现客观现实生活，崇尚质朴无华的艺术风格。', extra: '' },
+    { name: '印象主义摄影', def: '美术上印象主义思潮在摄影艺术领域的反映。主张摄影艺术应表现摄影者的瞬间印象和独特感受，讲究形式美和装饰性，追求朦胧模糊的画意效果，尤其注重色彩与光线的表现。', extra: '' },
+    { name: '超现实主义摄影', def: '现代主义摄影流派之一，美学思想与超现实主义绘画基本相同。常利用剪贴和暗房技术，采用叠印叠放、多重曝光、怪诞变形等手法，将"超现实的神秘世界"作为表现对象。', extra: '' },
+    { name: '书法艺术', def: '中华民族特有的一种传统艺术形式。主要通过汉字的用笔用墨、点画结构、行次章法等造型美，来表现人的气质、品格和情操，达到美学境界。形式上追求线条美；内容上体现民族灵魂。', extra: '汉字书法分为篆、隶、楷、行、草五种书体。基本技法：用笔、用墨、结构、章法、韵律、风格。' },
+    { name: '造型艺术的审美特征', def: '造型艺术指运用一定的物质材料，通过塑造静态的视觉形象来反映社会生活与表现艺术家思想情感。是再现性空间艺术，静态的视觉艺术。', extra: '①造型性与直观性——塑造直接可感的艺术形象。<br>②瞬间性与永固性——抓住瞬间形象用物质材料固定下来。<br>③再现性与表现性——再现客观世界的同时表现艺术家的思想情感与审美追求。' }
+  ]},
+  { chapter: '第七章 表情艺术', terms: [
+    { name: '表情艺术', def: '通过一定的物质媒介（如音响、人体）来直接表现人的情感，间接反映社会生活的艺术总称。主要包括音乐、舞蹈两门表现性和表演性艺术。', extra: '审美特征：抒情性与表现性、表演性与形象性、节奏性和韵律美。' },
+    { name: '音乐艺术', def: '通过有组织的乐音在时间上的流动来创造艺术形象，传达思想感情，表现生活感受的一种表现性时间艺术。是人类社会历史上产生最早的艺术种类之一。音乐是声音的艺术、时间的艺术，也是表现的艺术、再创造的艺术。', extra: '' },
+    { name: '舞蹈艺术', def: '以经过提炼加工的人体动作来作为主要表现手段，运用舞蹈语言、节奏、表情和构图等多种基本要素，塑造出具有直观性和动态性的舞蹈形象，表达人们的思想情感的一种艺术样式。', extra: '' },
+    { name: '表情艺术的审美特征', def: '表情艺术指通过一定的物质媒介（音响、人体）来直接表现人的情感，间接反映社会生活的艺术总称，主要包括音乐和舞蹈。', extra: '①抒情性与表现性——抒情性是表情艺术的基本属性，长于表现创作主体的情感情绪。<br>②表演性与形象性——属于表演艺术，依赖二度创作的表演来完成。<br>③节奏性和韵律美——节奏和韵律是表情艺术的生命。' }
+  ]},
+  { chapter: '第八章 综合艺术', terms: [
+    { name: '综合艺术', def: '指戏曲、戏剧、电影、电视等一类艺术的总称。吸取了文学、绘画、音乐、舞蹈等各门艺术的长处，获得了多种手段和方式的艺术表现力，形成独特的审美特征。', extra: '审美特征：综合性与独特性、情节性与主人公、文学性与表演性。' },
+    { name: '戏剧艺术', def: '广义上包括话剧、中国戏曲、歌剧、舞剧乃至音乐剧等。狭义上主要指话剧。在舞台上由演员以对话和动作为主要表现手段，为观众当场表演故事情节的一门综合艺术。是二度创作的艺术。', extra: '戏剧性：通过角色之间的冲突展开剧情、刻画人物。<br>剧场性：剧本、演员和观众是戏剧艺术的三要素，最本质的要素是演员。<br>按样式分：悲剧、喜剧和正剧。' },
+    { name: '戏曲艺术', def: '中国传统的戏剧形式的总称。我国各地有三百多个剧种，包括全国性剧种如京剧，地方戏如川剧、秦腔、河北梆子等。古希腊戏剧、印度梵剧和中国戏曲，被称为三种古老的戏剧艺术。', extra: '' },
+    { name: '电影艺术', def: '现代科学技术与艺术相结合的产物，是20世纪最重要的文化现象。通过画面、声音和蒙太奇等电影语言，在银幕上创造出感性直观的形象，再现和表现生活。常被称为"第七艺术"。', extra: '三次重大变革：<br>第一次：从无声到有声——1927年美国《爵士歌王》，中国第一部有声片1931年《歌女红牡丹》。<br>第二次：从黑白到彩色——1935年美国《浮华世界》。<br>第三次：20世纪90年代以来计算机三维动画、数字技术等高科技手段的应用。' },
+    { name: '蒙太奇', def: '法文montage的音译，原为建筑学用语，意为装配、组合、构成等。在影视艺术中，用来指画面、镜头和声音的组织结构方式。完整概念包含三层含义。', extra: '其一（技术层面）：蒙太奇就是剪辑。<br>其二（艺术层面）：蒙太奇是电影的基本结构手段和叙事方式。<br>其三（美学层面）：蒙太奇是影视艺术独特的思维方式和创作方法。' },
+    { name: '电视艺术', def: '电视是现代科学技术高度发展的产物，也是20世纪人类最伟大的发明之一。与电影、广播相比是更为年轻的传播工具，但发展之快、影响之大却是此前其他传播媒介所无法比拟的。', extra: '特性：①技术性——电视荧屏较小，多用中、近景和特写。②参与性——观众可随意选择收看并当场评论。③传播迅速性——制作周期短，成本较低。' },
+    { name: '综合艺术的审美特征', def: '综合艺术指戏曲、戏剧、电影、电视等一类艺术的总称。吸取各门艺术的长处，获得多种手段和方式的艺术表现力。', extra: '①综合性与独特性——吸收各门艺术元素有机融汇，将时间与空间、视觉与听觉、造型与表演综合在一起。<br>②情节性与主人公——属于叙事性艺术，在矛盾冲突中塑造典型人物形象。<br>③文学性与表演性——文学性是基础，表演性是中心环节。' }
+  ]},
+  { chapter: '第九章 语言艺术（文学）', terms: [
+    { name: '语言艺术（文学）', def: '指人们常说的文学艺术。采用语言作为媒介和手段，塑造艺术形象，反映社会生活，表达人们的思想情感。主要类型：诗歌、散文、小说、剧本、报告文学。', extra: '审美特征：间接性与广阔性、情感性与思想性、结构性与语言美的统一。' },
+    { name: '诗歌', def: '文学的基本体裁之一，用语言塑造形象来反映生活和表达作者思想感情的艺术。在文学发展历史上出现最早，在艺术起源时期，诗歌与音乐、舞蹈三者常常融为一体。', extra: '分类：按性质——抒情诗和叙事诗；按语言有无格律——格律诗和自由诗。<br>格律诗按照一定的字句格式和音韵规律写出，如五绝、七绝、五律、七律等。' },
+    { name: '散文', def: '文学的基本体裁之一，是一种自由灵活、不受拘束的文学样式，能够迅速地表现作者的生活感受，真实地反映社会生活。', extra: '特征：选材范围广泛，表现手法多样，结构自由多样，以"形散而神不散"的艺术特长集中而凝练地体现主题思想。<br>分类：抒情散文、叙事散文和议论散文。' },
+    { name: '小说', def: '一种以叙述故事、塑造人物形象为主的文学体裁，特点是在生活素材的基础上用虚构的方式来再现生活。', extra: '三要素：①人物——最基本的构成要素，细腻深刻的心理描绘是小说独具的艺术特色。<br>②情节——具有完整性、复杂性和多样性。<br>③环境——人物活动于其中的社会环境和自然环境。' },
+    { name: '语言艺术的审美特征', def: '语言艺术指人们常说的文学艺术。采用语言作为媒介和手段，塑造艺术形象，反映社会生活，表达人们的思想情感。', extra: '①间接性与广阔性——文学运用语言塑造艺术形象，读者须通过想象感受，故称"想象的艺术"；不受时空限制。<br>②情感性与思想性——任何文学作品都包含作家的主观情感。<br>③结构性与语言美——结构是对作品各部分的整体安排；语言是文学的第一要素。' }
+  ]},
+  { chapter: '第十章 艺术创作', terms: [
+    { name: '艺术家', def: '专门从事艺术生产的创造者的总称。应具备艺术的天赋和才能，掌握专门的艺术技能和技巧，具有丰富的情感和艺术修养，通过创造性劳动满足人们特殊的审美需要。', extra: '' },
+    { name: '直接体验', def: '艺术家在生活中亲身的所见、所闻、所感、所遇，这些亲身经历往往成为艺术家创作的原料，激发创作欲望和生动的想象与丰富的情感。', extra: '' },
+    { name: '间接体验', def: '艺术家从他人的言谈和著作中所吸取的生活经验，可扩大艺术家的视野，拓展生活积累，诱发创作灵感。', extra: '直接体验是基本的、是艺术创作的基础；间接体验是必要的、是艺术创作的补充。' },
+    { name: '艺术才能', def: '艺术家创造艺术形象的能力，是先天禀赋和后天训练培养相融合而形成的艺术创造力。天才出于勤奋，艺术才能有赖于长期的、艰苦的、勤奋的艺术实践。', extra: '' },
+    { name: '艺术创作', def: '艺术家在创作欲望推动下，运用一定的艺术语言和艺术手法技巧，通过艺术的加工和创造，将自己的生活体验与思想情感转化为具体、生动、可感的艺术形象，将自己的审美意识物态化为艺术作品。', extra: '大致分为三个阶段：艺术体验、艺术构思与艺术传达。' },
+    { name: '艺术体验', def: '一种活跃的、丰富的、深刻的内心活动，伴随着强烈的情感情绪，把艺术家长期对生活的感受、观察和思考，形成艺术创作的基础和前提，乃至萌发不可遏制的创作欲望。', extra: '对应郑板桥的"眼中之竹"。' },
+    { name: '艺术构思', def: '一种十分复杂的精神活动，在深入观察、思考和体验生活的基础上，加以选择、加工、提炼、组合，融汇艺术家的想象、情感等多种心理因素，形成主客观统一、现象与本质统一、感性与理性统一的审美意象。', extra: '对应郑板桥的"胸中之竹"。' },
+    { name: '审美意象', def: '在对客观世界审美感知与体验的基础上，融会主观的思想、情感、愿望、理想，在艺术家头脑中经过艺术创造形成的意象。这种主客体统一的审美意象，一旦经过物质手段传达出来，就成为艺术作品的艺术形象。', extra: '' },
+    { name: '艺术传达', def: '创作过程的最后一个阶段。艺术家借助一定的物质材料和艺术媒介，运用艺术技巧和手法，将艺术构思活动中形成的审美意象物态化，成为可供欣赏的艺术作品和艺术形象。', extra: '对应郑板桥的"手中之竹"。' },
+    { name: '形象思维', def: '人类能动地认识和反映世界的基本形式之一，是艺术创作的主要思维方式。通过具体、感性的形象来达到对事物本质规律认识的思维形式。', extra: '特点：①始终不能离开感性形象。②始终依靠想象、情感等多种心理功能。③具有整体性的特点，强调从整体上把握事物。' },
+    { name: '抽象思维', def: '运用概念来进行判断、推理和论证的一种思维形式。主要应用于哲学、社会科学、自然科学等领域，侧重于理论研究与逻辑推理。', extra: '在艺术创作中，形象思维也常有抽象思维伴随（如作品体裁的选择、主题的提炼、结构的安排等）。' },
+    { name: '灵感思维', def: '在创造活动中，人的大脑皮质高度兴奋时的一种特殊的心理状态和思维形式。在一定抽象思维或形象思维的基础上，突如其来地产生新概念或新意象的顿悟式思维形式。', extra: '特点：突发性、偶然性、稍纵即逝。' },
+    { name: '艺术风格', def: '艺术家的创作在总体上表现出来的独特的创作个性与鲜明的艺术特色。多样性首先来自艺术家独特的创作个性；离不开艺术家独特的人生道路、生活环境、阅历修养和艺术追求；还来自审美需求的多样化；具有民族特色和时代特色。', extra: '' },
+    { name: '艺术流派', def: '在中外艺术发展的一定历史时期里，由一批思想倾向、美学主张、创作方法、表现风格等方面相似或相近的艺术家，自觉或不自觉地形成的艺术流派。', extra: '形成的三种情况：①由具有相同艺术主张的艺术家自觉结合而成。②由艺术风格相近的艺术家不自觉形成。③因艺术风格相似，被后世归纳为特定流派。' },
+    { name: '艺术思潮', def: '在一定社会历史条件下，特别是在一定的社会思潮和哲学思潮的影响下，艺术领域所发生的具有广泛影响的思想潮流和创作倾向。', extra: '' }
+  ]},
+  { chapter: '第十一章 艺术作品', terms: [
+    { name: '艺术作品', def: '艺术生产的成果或产品，是艺术家运用一定的物质媒介和艺术语言，通过艺术构思和艺术创作，将头脑中形成的主客体统一的审美意象物态化，创造出来的审美鉴赏的对象。', extra: '任何艺术作品都是有机的统一整体，由艺术语言、艺术形象、艺术意蕴三个层次构成。' },
+    { name: '艺术语言', def: '任何一门艺术都具有自己独特的表现方式和手段，运用独特的物质媒介来进行艺术创作，从而使得这门艺术具有自己独特的美学特征和艺术特征。', extra: '作用：①最主要的作用是创造艺术形象。②艺术语言本身具有审美价值。③艺术语言的发展同科技进步有密切联系。<br>例如：绘画语言——线条、色彩、构图；电影语言——画面、声音、蒙太奇；音乐语言——旋律、和声、节奏。' },
+    { name: '艺术形象', def: '反映社会生活的特殊方式，是艺术家运用一定的艺术语言，将头脑中主客观统一的审美意象物态化。是具体可感的，客观因素与主观因素的统一，内容与形式的统一，个性与共性的统一。', extra: '分为视觉形象、听觉形象、综合形象与文学形象。' },
+    { name: '视觉形象', def: '由人的眼睛直接感受到的艺术形象，构成材料是空间性的。直接作用于欣赏者的视觉感官，具有直观性和生动性，具有纪实性和创造性。', extra: '例如：绘画、雕塑、书法作品。' },
+    { name: '听觉形象', def: '由人的耳朵直接感受到的艺术形象，构成材料是时间性的。主要指音乐作品的形象。具有空灵性和抽象性，以及不确定性、多义性和朦胧性。', extra: '' },
+    { name: '文学形象', def: '指诗歌、散文、小说、报告文学等依靠语言（文字）作为媒介来塑造的形象。最鲜明的特征是间接性，必须通过语言的引导，凭借想象来把握，是一门"想象的艺术"。同时具有广阔性，不受时空限制。', extra: '' },
+    { name: '综合形象', def: '指话剧、戏曲、电影、电视等综合艺术的艺术形象，既有视觉形象、听觉形象，还有文学形象，它们综合成一个有机的整体。表演艺术在综合形象中占有重要地位。', extra: '' },
+    { name: '艺术意蕴', def: '深藏在艺术作品中的内在的含义或意味，常常具有多义性、模糊性和朦胧性，体现为一种哲理、诗情或神韵，经常是只可意会、不可言传，需要欣赏者反复领会、细心感悟。是艺术作品具有不朽艺术魅力的根本原因。', extra: '' },
+    { name: '有意味的形式', def: '英国艺术理论家克莱夫·贝尔提出的论点。认为艺术品中必定存在某种特性，离开它艺术品就不能作为艺术品而存在。', extra: '"形式"指艺术品的各个部分和质素构成的关系，"意味"是一种特殊的、难以言传的审美感情。' },
+    { name: '艺术典型', def: '普遍性与特殊性的有机统一，又是必然性与偶然性的有机统一。在鲜明生动的个性中体现出广泛普遍的共性，在独一无二的个别形象中体现出带有普遍性的规律。', extra: '例如：林黛玉、《大红灯笼高高挂》中的颂莲。' },
+    { name: '意境', def: '中国古典美学传统的一个重要范畴。是艺术中一种情景交融的境界，是艺术中主客观因素的有机统一。有来自艺术家主观的"情"，又有来自客观现实生活的"境"，情和境有机融合，境中有情，情中有境。', extra: '特点：①若有若无的朦胧美——如中国画的留白。②由有限到无限的超越美——通过有限的艺术形象达到无限的艺术意境。③不舍不失的自然美——"初发芙蓉，自然可爱"是比"错彩镂金"更高的美的境界。' }
+  ]},
+  { chapter: '第十二章 艺术鉴赏', terms: [
+    { name: '艺术鉴赏', def: '指读者、观众、听众凭借艺术作品而展开的一种积极的、主动的审美再创造活动。', extra: '' },
+    { name: '期待视野', def: '在文学接受活动中，读者原先的各种经验、素养、审美趣味等综合形成的对文学作品的一种欣赏水平和欣赏要求，在具体阅读活动中表现为一种潜在的审美期待。需要注意保持适当的审美距离。', extra: '' },
+    { name: '空白', def: '指本文中未写出来的部分，是本文向读者所暗示或提示的东西，需要读者运用自己的想象去填补。', extra: '' },
+    { name: '审美直觉', def: '人们在审美活动或艺术鉴赏活动中，对于审美对象或艺术形象具有一种不假思索而即刻把握与领悟的能力。', extra: '特点：直观性——必须亲身去感受；直接性——不假思索直接把握，无需逻辑判断或理性思维。' },
+    { name: '通感', def: '在艺术创作与鉴赏活动中，各种感觉相互渗透或挪移，从而大大丰富和扩展了审美感受。', extra: '' },
+    { name: '审美体验', def: '整个审美活动过程的中心环节。鉴赏主体在审美直觉基础上，调动再创造的想象力和联想力，激起丰富的情感，设身处地地生活到艺术作品之中，获得心灵的审美愉悦。', extra: '' },
+    { name: '审美升华', def: '艺术鉴赏活动的最高境界。鉴赏主体在审美直觉和审美体验基础上达到一种精神的自由境界，通过审美再创造活动，在艺术作品和艺术形象中直观自身，实现本质力量的对象化。', extra: '' },
+    { name: '顿悟', def: '审美升华阶段时常发生的现象。在鉴赏艺术作品最深层次的意蕴时，由于艺术意蕴具有多义性和模糊性，要把握"言外之意""弦外之音"或"象外之旨"，必须通过哲理的顿悟和理性的直觉。', extra: '' },
+    { name: '共鸣', def: '审美升华阶段时常发生的一种现象。鉴赏主体在审美直觉和审美体验基础上，深深被艺术作品所感动、所吸引，以至于达到忘我的境界，鉴赏主体与艺术形象之间契合一致、物我同一、物我两忘。', extra: '' },
+    { name: '格式塔心理学（完形心理学）', def: '格式塔心理学又叫完形心理学。认为艺术感染力来源于支配着自然和人类的无所不在的"场"的作用。当艺术品与鉴赏者的完形机能同一，即主客体之间"异质同构"的感染力就产生了。', extra: '' }
+  ]}
+];
+
+// ====================================================================
+//  全局音效系统（Web Audio API）
+// ====================================================================
+let soundEnabled = true;
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function getCtx() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+}
+
+function playTone(freq, duration, type = 'sine', vol = 0.08, delay = 0) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getCtx();
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + duration);
+  } catch(e) {}
+}
+
+function playNote(freq, duration, vol = 0.08, delay = 0) {
+  playTone(freq, duration, 'sine', vol, delay);
+}
+
+// ── 各场景音效 ──
+const SFX = {
+  // 打卡勾选：清脆叮声
+  check() { playNote(880, 0.12, 0.07); playNote(1320, 0.18, 0.05, 0.06); },
+  // 取消勾选：轻柔咔声
+  uncheck() { playNote(440, 0.1, 0.05); },
+  // 全部完成：三连音
+  allDone() {
+    playNote(660, 0.12, 0.07); playNote(880, 0.12, 0.07, 0.1);
+    playNote(1100, 0.25, 0.08, 0.2);
+  },
+  // 展开名词：翻页
+  expand() { playNote(520, 0.08, 0.04); playNote(680, 0.06, 0.03, 0.04); },
+  // 收起名词
+  collapse() { playNote(680, 0.06, 0.03); playNote(520, 0.08, 0.04, 0.04); },
+  // 随机抽背弹出
+  quizOpen() { playTone(400, 0.08, 'triangle', 0.05); playTone(600, 0.1, 'triangle', 0.05, 0.06);
+               playTone(900, 0.15, 'triangle', 0.06, 0.1); },
+  // 翻转卡片
+  flip() { playTone(300, 0.1, 'triangle', 0.04); playTone(500, 0.08, 'triangle', 0.03, 0.05); },
+  // 换题
+  switchQ() { playTone(500, 0.05, 'sawtooth', 0.02); playTone(800, 0.06, 'sawtooth', 0.03, 0.04); },
+  // Tab切换
+  tabClick() { playNote(660, 0.05, 0.04); },
+  // 子Tab切换
+  subTab() { playNote(550, 0.04, 0.03); playNote(720, 0.05, 0.03, 0.03); },
+  // 收藏
+  fav() { playNote(1000, 0.1, 0.06); playNote(1400, 0.15, 0.04, 0.06); },
+  // 取消收藏
+  unfav() { playNote(800, 0.08, 0.04); },
+  // 复制成功
+  copy() { playNote(660, 0.06, 0.05); playNote(880, 0.1, 0.05, 0.05); },
+  // 删除
+  delete() { playNote(350, 0.15, 0.06); playNote(250, 0.2, 0.05, 0.1); },
+  // 保存成功
+  save() { playNote(600, 0.08, 0.05); playNote(800, 0.12, 0.06, 0.06); },
+  // 管理员成功
+  adminOK() { playNote(500, 0.1, 0.06); playNote(700, 0.1, 0.06, 0.08);
+              playNote(900, 0.2, 0.07, 0.14); },
+  // 管理员失败
+  adminFail() { playNote(300, 0.15, 0.06); playNote(200, 0.25, 0.06, 0.1); },
+  // 卡片滚动
+  scroll() { playNote(440, 0.03, 0.02); },
+  // 打开详情
+  detail() { playNote(580, 0.07, 0.04); playNote(780, 0.1, 0.05, 0.05); },
+  // 昵称保存
+  nickname() { playNote(620, 0.08, 0.05); playNote(830, 0.1, 0.05, 0.06); },
+};
+
+// ====================================================================
+//  全局状态
+// ====================================================================
+let currentTab = 'schedule';       // 当前模块
+let currentQuizTerm = null;       // 当前抽背的名词
+let currentQuizChapter = null;    // 当前抽背名词所属章节
+
+// ====================================================================
+//  工具函数：获取今天的日期字符串 YYYY-MM-DD
+// ====================================================================
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// ====================================================================
+//  工具函数：localStorage 读写打卡数据
+//  key: "xiaoxi_checkin_YYYY-MM-DD"
+//  value: JSON array of completed task IDs
+// ====================================================================
+const STORAGE_PREFIX = 'xiaoxi_checkin_';
+function loadCheckin(dateStr) {
+  try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + dateStr)) || []; }
+  catch(e) { return []; }
+}
+function saveCheckin(dateStr, ids) {
+  localStorage.setItem(STORAGE_PREFIX + dateStr, JSON.stringify(ids));
+}
+
+// ====================================================================
+//  连续打卡天数计算：从今天往前回溯，每天完成≥8项算打卡成功
+// ====================================================================
+function calcStreak() {
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const completed = loadCheckin(ds);
+    if (completed.length >= 8) { streak++; }
+    else { break; }
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+// ====================================================================
+//  模块切换
+// ====================================================================
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('moduleSchedule').classList.toggle('hidden', tab !== 'schedule');
+  document.getElementById('moduleGlossary').classList.toggle('hidden', tab !== 'glossary');
+  document.getElementById('moduleMaterials').classList.toggle('hidden', tab !== 'materials');
+
+  const btnS = document.getElementById('tabSchedule');
+  const btnG = document.getElementById('tabGlossary');
+  const btnM = document.getElementById('tabMaterials');
+  const activeClass = 'px-3 py-1.5 text-sm rounded-md font-medium transition-all bg-sage-500 text-white shadow-sm';
+  const inactiveClass = 'px-3 py-1.5 text-sm rounded-md font-medium transition-all text-warm-500 hover:bg-warm-200';
+  btnS.className = tab === 'schedule' ? activeClass : inactiveClass;
+  btnG.className = tab === 'glossary' ? activeClass : inactiveClass;
+  btnM.className = tab === 'materials' ? activeClass : inactiveClass;
+
+  SFX.tabClick();
+  if (tab === 'materials') { renderMaterials(); }
+}
+
+// ====================================================================
+//  考研倒计时（自动计算距离 EXAM_DATE 的天数）
+// ====================================================================
+function updateCountdown() {
+  const examDate = new Date(EXAM_YEAR, EXAM_MONTH - 1, EXAM_DAY);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.ceil((examDate - today) / (1000 * 60 * 60 * 24));
+  const el = document.getElementById('countdownText');
+  if (diff > 0) {
+    el.textContent = '距离考研还有 ' + diff + ' 天';
+  } else if (diff === 0) {
+    el.textContent = '🎉 今天就是考研日！加油！';
+  } else {
+    el.textContent = '考研已结束，等待你的好消息 ✨';
+  }
+}
+
+// ====================================================================
+//  模块一：渲染时间表
+// ====================================================================
+function renderSchedule() {
+  const today = todayStr();
+  const completed = loadCheckin(today);
+  const list = document.getElementById('scheduleList');
+  list.innerHTML = '';
+
+  // 卡片左侧装饰线配色轮换（doodle 调色板）
+  const accentColors = ['#ff8ba7','#c6e377','#c0bbfe','#ffdf6c','#7bc4d4','#f9a66c'];
+
+  scheduleData.forEach((item, idx) => {
+    const isDone = completed.includes(item.id);
+    const accent = accentColors[idx % accentColors.length];
+    const div = document.createElement('div');
+    // 手绘涂鸦卡片 + 完成状态
+    div.className = 'doodle-card ' + (isDone ? 'done' : '');
+    div.setAttribute('data-time', item.time);
+    div.style.setProperty('--accent', accent);
+    div.innerHTML = `
+      <label class="check-container">
+        <input type="checkbox" ${isDone ? 'checked' : ''} data-id="${item.id}">
+        <span class="checkmark"></span>
+      </label>
+      <span class="text-sm flex-1 task-text font-medium" style="color:#4a3f35;">${item.icon} ${item.task}</span>
+    `;
+    div.querySelector('input').addEventListener('change', function() {
+      toggleTask(item.id);
+    });
+    list.appendChild(div);
+  });
+
+  updateProgress();
+}
+
+// 切换单个任务完成状态
+function toggleTask(id) {
+  const today = todayStr();
+  let completed = loadCheckin(today);
+  if (completed.includes(id)) {
+    completed = completed.filter(x => x !== id);
+    SFX.uncheck();
+  } else {
+    completed.push(id);
+    SFX.check();
+    if (completed.length === scheduleData.length) SFX.allDone();
+  }
+  saveCheckin(today, completed);
+  renderSchedule();
+}
+
+// 更新进度条、打卡天数
+function updateProgress() {
+  const today = todayStr();
+  const completed = loadCheckin(today);
+  const total = scheduleData.length;
+  const done = completed.length;
+  const pct = total > 0 ? Math.round(done / total * 100) : 0;
+
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = done + '/' + total;
+  document.getElementById('streakDays').textContent = calcStreak();
+
+  const statusEl = document.getElementById('todayStatus');
+  if (done === 0) {
+    statusEl.textContent = '今天尚未开始';
+  } else if (done < total) {
+    statusEl.textContent = '进行中，继续加油！';
+  } else {
+    statusEl.textContent = '🎉 今日全部完成！太棒了！';
+  }
+}
+
+// ====================================================================
+//  模块二：渲染名词解释小册子
+// ====================================================================
+function renderGlossary() {
+  const container = document.getElementById('glossaryChapterList');
+  container.innerHTML = '';
+
+  glossaryData.forEach((ch, chIdx) => {
+    // 章节容器
+    const chDiv = document.createElement('div');
+    chDiv.className = 'chapter-group open bg-white rounded-xl border border-warm-200 shadow-sm overflow-hidden';
+
+    const headerHTML = `
+      <div class="flex items-center justify-between p-3 cursor-pointer hover:bg-warm-50 transition-colors ch-header"
+           data-chidx="${chIdx}">
+        <span class="font-bold text-warm-600 text-sm">${ch.chapter}</span>
+        <span class="flex items-center gap-2">
+          <span class="text-xs text-warm-400 bg-warm-100 px-2 py-0.5 rounded-full">${ch.terms.length} 条</span>
+          <span class="ch-arrow text-warm-400 text-xs">▼</span>
+        </span>
+      </div>
+    `;
+
+    // 名词列表
+    let termsHTML = '<div class="ch-body px-3 pb-3 space-y-2">';
+    if (ch.terms.length === 0) {
+      termsHTML += '<p class="text-xs text-warm-400 text-center py-3">本章以简答题为主，无明确标注的名词解释。</p>';
+    } else {
+      ch.terms.forEach((term, tIdx) => {
+        const globalIdx = getGlobalTermIndex(chIdx, tIdx);
+        termsHTML += `
+          <div class="glossary-card bg-warm-50 rounded-lg p-3 border border-warm-200 border-l-3"
+               data-global="${globalIdx}">
+            <div class="flex items-center justify-between" onclick="toggleGlossaryCard(this.parentElement)">
+              <span class="font-medium text-warm-600 text-sm">${term.name}</span>
+              <span class="text-xs text-warm-400">展开 ▼</span>
+            </div>
+            <div class="answer mt-3 pt-3 border-t border-warm-200">
+              <p class="text-sm text-warm-600 leading-relaxed">${term.def}</p>
+              ${term.extra ? '<p class="text-xs text-warm-400 mt-2 leading-relaxed">' + term.extra + '</p>' : ''}
+            </div>
+          </div>
+        `;
+      });
+    }
+    termsHTML += '</div>';
+
+    chDiv.innerHTML = headerHTML + termsHTML;
+    container.appendChild(chDiv);
+
+    // 绑定章节折叠事件
+    chDiv.querySelector('.ch-header').addEventListener('click', function() {
+      chDiv.classList.toggle('open');
+    });
+  });
+
+  // 初始状态：第一章展开，其余折叠
+  const allChapters = container.querySelectorAll('.chapter-group');
+  allChapters.forEach((ch, i) => { if (i !== 0) ch.classList.remove('open'); });
+}
+
+// 获取名词在整个数据中的全局索引
+function getGlobalTermIndex(chIdx, tIdx) {
+  let count = 0;
+  for (let i = 0; i < chIdx; i++) { count += glossaryData[i].terms.length; }
+  return count + tIdx;
+}
+
+// 根据全局索引获取名词和章节
+function getTermByGlobalIndex(idx) {
+  let count = 0;
+  for (const ch of glossaryData) {
+    if (idx < count + ch.terms.length) {
+      return { term: ch.terms[idx - count], chapter: ch.chapter };
+    }
+    count += ch.terms.length;
+  }
+  return null;
+}
+
+// 切换名词卡片展开/收起
+function toggleGlossaryCard(card) {
+  card.classList.toggle('open');
+  const arrow = card.querySelector('.text-xs.text-warm-400');
+  if (card.classList.contains('open')) {
+    arrow.textContent = '收起 ▲';
+    SFX.expand();
+  } else {
+    arrow.textContent = '展开 ▼';
+    SFX.collapse();
+  }
+}
+
+// ====================================================================
+//  模块二：随机抽背
+// ====================================================================
+function randomQuiz() {
+  // 收集所有有名词的章节
+  const allTerms = [];
+  glossaryData.forEach((ch, chIdx) => {
+    ch.terms.forEach((term, tIdx) => {
+      allTerms.push({ term, chapter: ch.chapter, chIdx, tIdx });
+    });
+  });
+  SFX.quizOpen();
+
+  if (allTerms.length === 0) return;
+
+  // 随机选一个
+  const pick = allTerms[Math.floor(Math.random() * allTerms.length)];
+  currentQuizTerm = pick.term;
+  currentQuizChapter = pick.chapter;
+
+  document.getElementById('quizChapter').textContent = '📂 ' + pick.chapter;
+  document.getElementById('quizName').textContent = pick.term.name;
+  document.getElementById('quizBackName').textContent = pick.term.name;
+  document.getElementById('quizDef').textContent = pick.term.def;
+  document.getElementById('quizExtra').innerHTML = pick.term.extra || '';
+  // 重置为正面 + 随机飞入动画
+  const card = document.getElementById('quizCardInner');
+  card.classList.remove('flipped');
+  const flyClasses = ['fly-left', 'fly-right', 'fly-top', 'fly-bottom', 'fly-pop'];
+  card.classList.remove(...flyClasses);
+  void card.offsetWidth;
+  const picked = flyClasses[Math.floor(Math.random() * flyClasses.length)];
+  card.classList.add(picked);
+  // 动画结束后清理，避免和翻转冲突
+  card.addEventListener('animationend', function handler() {
+    card.classList.remove(picked);
+    card.removeEventListener('animationend', handler);
+  });
+  document.getElementById('quizModal').classList.add('active');
+}
+
+function flipQuizCard() {
+  document.getElementById('quizCardInner').classList.toggle('flipped');
+  SFX.flip();
+}
+
+function closeQuiz() {
+  document.getElementById('quizModal').classList.remove('active');
+  currentQuizTerm = null;
+  currentQuizChapter = null;
+}
+
+// 点击弹窗遮罩关闭
+document.getElementById('quizModal').addEventListener('click', function(e) {
+  if (e.target === this) closeQuiz();
+});
+
+// ====================================================================
+//  模块三：论述素材库（Supabase 云同步版）
+// ====================================================================
+const FAVORITES_STORAGE = 'xiaoxi_materials_favorites';
+const STUDENT_NAME_KEY = 'xiaoxi_student_name';
+const ADMIN_PASSWORD = 'xiaoxi2025';
+
+// 运行时状态
+let runtimeMaterials = [];
+let favorites = JSON.parse(localStorage.getItem(FAVORITES_STORAGE) || '[]');
+let isAdmin = false;
+let favFilterActive = false;
+let currentTagFilter = '*';
+let currentSubTab = 'system';     // 'system' | 'mine'
+let currentDetailItem = null;
+let editingId = null;
+let studentName = localStorage.getItem(STUDENT_NAME_KEY) || '';
+
+// 昵称保存
+function saveStudentName() {
+  studentName = document.getElementById('studentNameInput').value.trim();
+  if (studentName) {
+    localStorage.setItem(STUDENT_NAME_KEY, studentName);
+    SFX.nickname();
+    loadMaterials().then(() => renderMaterials());
+  }
+}
+
+// 从 Supabase 加载素材
+async function loadMaterials() {
+  let allMaterials = [];
+
+  if (currentSubTab === 'mine') {
+    // 我的素材 = 自己添加的 + 收藏的系统素材
+    // 1) 加载自己添加的学生素材
+    if (studentName) {
+      try {
+        const { data: stuData, error } = await sb
+          .from('materials')
+          .select('*')
+          .eq('is_student', true)
+          .eq('student_name', studentName)
+          .order('id', { ascending: false });
+        if (!error && stuData) allMaterials = stuData;
+      } catch(e) {}
+    }
+    // 2) 加载收藏的系统素材
+    if (favorites.length > 0) {
+      const builtin = (typeof materialsData !== 'undefined') ? [...materialsData] : [];
+      let sysMaterials = [];
+      try {
+        const { data: sysData, error } = await sb
+          .from('materials')
+          .select('*')
+          .eq('is_student', false)
+          .order('id', { ascending: true });
+        if (!error && sysData) {
+          const supabaseIds = new Set(sysData.map(m => m.id));
+          const uniqueBuiltin = builtin.filter(m => !supabaseIds.has(m.id));
+          sysMaterials = [...sysData, ...uniqueBuiltin];
+        } else {
+          sysMaterials = builtin;
+        }
+      } catch(e) { sysMaterials = builtin; }
+      // 筛选被收藏的
+      const favSet = new Set(favorites);
+      const favMaterials = sysMaterials.filter(m => favSet.has(m.id));
+      allMaterials = [...allMaterials, ...favMaterials];
+    }
+  } else {
+    // 系统素材：加载内置数据 + Supabase 系统素材
+    const builtin = (typeof materialsData !== 'undefined') ? [...materialsData] : [];
+    try {
+      const { data: sysData, error } = await sb
+        .from('materials')
+        .select('*')
+        .eq('is_student', false)
+        .order('id', { ascending: true });
+      if (!error && sysData) {
+        const supabaseIds = new Set(sysData.map(m => m.id));
+        const uniqueBuiltin = builtin.filter(m => !supabaseIds.has(m.id));
+        allMaterials = [...sysData, ...uniqueBuiltin];
+      } else {
+        allMaterials = builtin;
+      }
+    } catch(e) {
+      allMaterials = builtin;
+    }
+  }
+
+  runtimeMaterials = allMaterials;
+}
+
+// 子Tab切换
+function switchSubTab(tab) {
+  currentSubTab = tab;
+  document.getElementById('subTabSystem').className = tab === 'system'
+    ? 'px-4 py-1.5 text-sm rounded-md font-medium transition-all bg-sage-500 text-white shadow-sm'
+    : 'px-4 py-1.5 text-sm rounded-md font-medium transition-all text-warm-500 hover:bg-warm-200';
+  document.getElementById('subTabMine').className = tab === 'mine'
+    ? 'px-4 py-1.5 text-sm rounded-md font-medium transition-all bg-sage-500 text-white shadow-sm'
+    : 'px-4 py-1.5 text-sm rounded-md font-medium transition-all text-warm-500 hover:bg-warm-200';
+
+  // 显示/隐藏昵称行和管理工具栏
+  document.getElementById('nicknameRow').classList.toggle('hidden', tab !== 'mine');
+  hideAdminToolbar();
+  hideStudentToolbar();
+  if (tab === 'mine') {
+    document.getElementById('studentNameInput').value = studentName;
+    document.getElementById('adminEntry').style.display = 'none';
+    document.getElementById('btnShowFavs').style.display = 'none';
+    showStudentToolbar();
+  } else {
+    document.getElementById('adminEntry').style.display = '';
+    document.getElementById('btnShowFavs').style.display = '';
+    if (isAdmin) showAdminToolbar();
+  }
+
+  // 重置筛选
+  currentTagFilter = '*';
+  favFilterActive = false;
+  document.getElementById('favActiveHint').classList.add('hidden');
+
+  loadMaterials().then(() => renderMaterials());
+  SFX.subTab();
+}
+
+// 收藏操作
+function toggleFavorite(id) {
+  if (favorites.includes(id)) {
+    favorites = favorites.filter(f => f !== id);
+    SFX.unfav();
+  } else {
+    favorites.push(id);
+    SFX.fav();
+  }
+  localStorage.setItem(FAVORITES_STORAGE, JSON.stringify(favorites));
+  renderMaterials();
+}
+
+function isFavorited(id) { return favorites.includes(id); }
+function toggleFavFilter() {
+  favFilterActive = !favFilterActive;
+  document.getElementById('favActiveHint').classList.toggle('hidden', !favFilterActive);
+  document.getElementById('btnShowFavs').classList.toggle('bg-yellow-50', favFilterActive);
+  document.getElementById('btnShowFavs').classList.toggle('border-yellow-400', favFilterActive);
+  document.getElementById('btnShowFavs').classList.toggle('text-yellow-500', favFilterActive);
+  currentTagFilter = '*';
+  renderMaterials();
+}
+
+// ====================================================================
+//  渲染素材库
+// ====================================================================
+async function renderMaterials() {
+  await loadMaterials();
+  const container = document.getElementById('materialsList');
+  const query = (document.getElementById('materialSearch')?.value || '').trim().toLowerCase();
+
+  // 过滤
+  let filtered = runtimeMaterials;
+  if (favFilterActive) {
+    filtered = filtered.filter(m => favorites.includes(m.id));
+  }
+  if (currentTagFilter && currentTagFilter !== '*') {
+    filtered = filtered.filter(m => m.tags && m.tags.includes(currentTagFilter));
+  }
+  if (query) {
+    filtered = filtered.filter(m =>
+      m.content.toLowerCase().includes(query) ||
+      (m.topic || '').toLowerCase().includes(query) ||
+      (m.subtopic || '').toLowerCase().includes(query) ||
+      (m.tags || []).some(t => t.toLowerCase().includes(query))
+    );
+  }
+
+  // 重建标签栏
+  buildTagBar(filtered);
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="materials-empty"><div class="empty-icon">📭</div><p>没有找到匹配的素材</p></div>`;
+    return;
+  }
+
+  // 按专题分组
+  const groups = {};
+  filtered.forEach(m => {
+    const key = m.topic || '其他';
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(m);
+  });
+
+  // 渲染各组
+  let html = '';
+  for (const [topic, items] of Object.entries(groups)) {
+    const rowId = 'scrollRow_' + topic.replace(/[^a-zA-Z0-9一-龥]/g, '_');
+    html += `<div class="mb-5">
+      <h3 class="font-bold text-warm-600 text-sm mb-2 flex items-center gap-2">
+        <span class="font-display">▸ ${topic}</span>
+        <span class="text-xs text-warm-400 font-normal">${items.length} 条</span>
+      </h3>
+      <div class="scroll-row-wrapper">
+        <button class="scroll-arrow arrow-left" onclick="scrollRow('${rowId}', -320)" title="向左滑动">◀</button>
+        <div class="scroll-row" id="${rowId}">`;
+    items.forEach(item => {
+      html += renderMaterialCardHTML(item);
+    });
+    html += `</div>
+        <button class="scroll-arrow arrow-right" onclick="scrollRow('${rowId}', 320)" title="向右滑动">▶</button>
+      </div></div>`;
+  }
+  container.innerHTML = html;
+
+  // 绑定卡片点击事件
+  container.querySelectorAll('.material-card').forEach(card => {
+    card.addEventListener('click', function(e) {
+      // 如果点击了按钮，不展开详情
+      if (e.target.closest('button')) return;
+      const id = parseInt(this.dataset.id);
+      openMaterialDetail(id);
+    });
+  });
+}
+
+function renderMaterialCardHTML(item) {
+  const typeLabel = item.type === 'subtitle' ? '🏷 小标题' : '💬 万能金句';
+  const typeClass = item.type === 'subtitle' ? 'subtitle' : 'quote';
+  const tags = (item.tags || []).slice(0, 3).map(t => `<span>${t}</span>`).join('');
+
+  const showEdit = isAdmin || (currentSubTab === 'mine');
+  const editBtns = showEdit ? `
+    <div class="mc-edit-actions" style="display:flex;">
+      <button onclick="event.stopPropagation();openEditModal(${item.id})" title="编辑">✏️</button>
+      <button class="del-btn" onclick="event.stopPropagation();deleteMaterial(${item.id})" title="删除">🗑</button>
+    </div>` : '';
+
+  // 我的素材里不显示收藏按钮
+  let favBtnHTML = '';
+  if (currentSubTab !== 'mine') {
+    const faved = isFavorited(item.id);
+    favBtnHTML = `<button class="btn-fav ${faved ? 'faved' : ''}" onclick="event.stopPropagation();toggleFavorite(${item.id})" title="收藏">${faved ? '★' : '☆'}</button>`;
+  }
+
+  return `
+    <div class="material-card" data-id="${item.id}">
+      ${editBtns}
+      <span class="mc-type ${typeClass}">${typeLabel}</span>
+      <div class="mc-content">${escapeHTML(item.content)}</div>
+      <div class="mc-tags">${tags}</div>
+      <div class="mc-actions">
+        <button class="btn-copy" onclick="event.stopPropagation();copySingleMaterial(${item.id})" title="复制">📋</button>
+        ${favBtnHTML}
+      </div>
+    </div>`;
+}
+
+// ====================================================================
+//  标签栏
+// ====================================================================
+function buildTagBar(items) {
+  const bar = document.getElementById('tagFilterBar');
+  if (!bar) return;
+  // 收集所有标签并计数
+  const tagCounts = {};
+  items.forEach(m => {
+    (m.tags || []).forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; });
+  });
+  // 按出现次数排序，取前20个
+  const sorted = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 20);
+
+  let html = `<button class="tag-filter-btn px-2.5 py-1 text-xs rounded-full font-medium transition-all
+    ${currentTagFilter === '*' ? 'bg-sage-500 text-white' : 'bg-warm-100 text-warm-500 hover:bg-warm-200'}"
+    data-tag="*" onclick="setTagFilter('*')">全部</button>`;
+
+  sorted.forEach(([tag, count]) => {
+    const active = currentTagFilter === tag;
+    html += `<button class="tag-filter-btn px-2.5 py-1 text-xs rounded-full font-medium transition-all
+      ${active ? 'bg-sage-500 text-white' : 'bg-warm-100 text-warm-500 hover:bg-warm-200'}"
+      data-tag="${escapeHTML(tag)}" onclick="setTagFilter('${escapeHTML(tag.replace(/'/g, "\\'"))}')">${escapeHTML(tag)} <span class="opacity-60">${count}</span></button>`;
+  });
+  bar.innerHTML = html;
+}
+
+// 横向滚动函数（点击箭头 / 鼠标拖拽）
+function scrollRow(rowId, delta) {
+  const row = document.getElementById(rowId);
+  if (!row) return;
+  row.scrollBy({ left: delta, behavior: 'smooth' });
+  SFX.scroll();
+}
+
+// 鼠标拖拽滚动（在所有 scroll-row 上生效）
+function initScrollRowDrag() {
+  document.addEventListener('mousedown', function(e) {
+    const row = e.target.closest('.scroll-row');
+    if (!row || e.target.closest('button') || e.target.closest('.mc-edit-actions')) return;
+    row.style.cursor = 'grabbing';
+    row.style.scrollSnapType = 'none';
+    const startX = e.pageX;
+    const startScroll = row.scrollLeft;
+    function onMove(ev) {
+      row.scrollLeft = startScroll - (ev.pageX - startX);
+    }
+    function onUp() {
+      row.style.cursor = 'grab';
+      row.style.scrollSnapType = 'x mandatory';
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    }
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+}
+
+function setTagFilter(tag) {
+  currentTagFilter = tag;
+  if (tag !== '*') { favFilterActive = false;
+    document.getElementById('favActiveHint').classList.add('hidden');
+    document.getElementById('btnShowFavs').classList.remove('bg-yellow-50', 'border-yellow-400', 'text-yellow-500');
+  }
+  renderMaterials();
+}
+
+// ====================================================================
+//  搜索（IME 兼容）
+// ====================================================================
+let searchTimer = null;
+function initMaterialSearch() {
+  const input = document.getElementById('materialSearch');
+  if (!input) return;
+  let composing = false;
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionend', () => { composing = false; renderMaterials(); });
+  input.addEventListener('input', () => {
+    if (composing) return;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderMaterials, 200);
+  });
+}
+
+// ====================================================================
+//  复制功能
+// ====================================================================
+function copySingleMaterial(id) {
+  const item = runtimeMaterials.find(m => m.id === id);
+  if (!item) return;
+  const text = item.content + (item.context ? '\n\n【背景/出处】\n' + item.context : '');
+  copyToClipboard(text);
+}
+
+function copyMaterialDetail() {
+  if (!currentDetailItem) return;
+  const text = currentDetailItem.content + (currentDetailItem.context ? '\n\n【背景/出处】\n' + currentDetailItem.context : '');
+  copyToClipboard(text);
+}
+
+function copyToClipboard(text) {
+  SFX.copy();
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => showCopyToast());
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showCopyToast();
+  }
+}
+
+function showCopyToast() {
+  // 简单的复制成功提示
+  let toast = document.getElementById('copyToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'copyToast';
+    toast.style.cssText = 'position:fixed;top:1rem;left:50%;transform:translateX(-50%);z-index:200;'
+      + 'background:#7b9b6a;color:white;padding:0.6em 1.5em;border-radius:2em;font-size:0.875rem;'
+      + 'font-weight:600;box-shadow:0 0.2em 0.8em rgba(0,0,0,0.15);pointer-events:none;'
+      + 'transition:opacity 0.3s;opacity:0;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = '✅ 已复制到剪贴板';
+  toast.style.opacity = '1';
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+}
+
+// ====================================================================
+//  素材详情弹窗
+// ====================================================================
+function openMaterialDetail(id) {
+  const item = runtimeMaterials.find(m => m.id === id);
+  if (!item) return;
+  currentDetailItem = item;
+  SFX.detail();
+
+  document.getElementById('materialDetailContent').innerHTML = `
+    <span class="mc-type ${item.type === 'subtitle' ? 'subtitle' : 'quote'}" style="margin-bottom:0.8em;">
+      ${item.type === 'subtitle' ? '🏷 小标题' : '💬 万能金句'}
+    </span>
+    <div class="md-content">${escapeHTML(item.content)}</div>
+    ${item.context ? `<div class="mt-3 pt-3 border-t border-dashed border-warm-200"><p class="text-xs text-warm-400 font-medium mb-1">📎 背景/出处</p><p class="text-sm text-warm-500 leading-relaxed">${escapeHTML(item.context)}</p></div>` : ''}
+    ${(item.tags || []).length ? `<div class="mt-3 flex flex-wrap gap-1">${item.tags.map(t => `<span class="text-xs bg-warm-100 text-warm-500 px-2 py-0.5 rounded-full">${escapeHTML(t)}</span>`).join('')}</div>` : ''}
+    <p class="text-xs text-warm-400 mt-3">专题：${escapeHTML(item.topic || '')}${item.subtopic ? ' · ' + escapeHTML(item.subtopic) : ''}</p>
+  `;
+
+  const faved = isFavorited(item.id);
+  document.getElementById('detailFavBtn').textContent = faved ? '★ 已收藏' : '☆ 收藏';
+  document.getElementById('detailFavBtn').classList.toggle('text-yellow-500', faved);
+
+  document.getElementById('materialDetailOverlay').classList.add('active');
+}
+
+function closeMaterialDetail() {
+  document.getElementById('materialDetailOverlay').classList.remove('active');
+  currentDetailItem = null;
+}
+
+function toggleFavDetail() {
+  if (!currentDetailItem) return;
+  toggleFavorite(currentDetailItem.id);
+  const faved = isFavorited(currentDetailItem.id);
+  document.getElementById('detailFavBtn').textContent = faved ? '★ 已收藏' : '☆ 收藏';
+  document.getElementById('detailFavBtn').classList.toggle('text-yellow-500', faved);
+  renderMaterials();
+}
+
+// 点击遮罩关闭详情弹窗
+document.getElementById('materialDetailOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeMaterialDetail();
+});
+
+// ====================================================================
+//  管理员功能
+// ====================================================================
+function showAdminLogin() {
+  document.getElementById('adminModal').classList.add('active');
+  document.getElementById('adminPassword').value = '';
+  document.getElementById('adminError').classList.add('hidden');
+  setTimeout(() => document.getElementById('adminPassword').focus(), 100);
+}
+
+function closeAdminLogin() {
+  document.getElementById('adminModal').classList.remove('active');
+}
+
+function verifyAdmin() {
+  const pw = document.getElementById('adminPassword').value;
+  if (pw === ADMIN_PASSWORD) {
+    isAdmin = true;
+    SFX.adminOK();
+    document.getElementById('adminModal').classList.remove('active');
+    document.getElementById('adminEntry').querySelector('button').textContent = '🔓';
+    document.getElementById('adminEntry').querySelector('button').style.borderColor = '#7b9b6a';
+    hideStudentToolbar();
+    showAdminToolbar();
+    renderMaterials();
+  } else {
+    SFX.adminFail();
+    document.getElementById('adminError').classList.remove('hidden');
+    document.getElementById('adminPassword').value = '';
+    document.getElementById('adminPassword').focus();
+  }
+}
+
+function logoutAdmin() {
+  isAdmin = false;
+  document.getElementById('adminEntry').querySelector('button').textContent = '🔒';
+  document.getElementById('adminEntry').querySelector('button').style.borderColor = '#d4cfc2';
+  hideAdminToolbar();
+  if (currentSubTab === 'mine') showStudentToolbar();
+  renderMaterials();
+}
+
+function showAdminToolbar() {
+  let tb = document.getElementById('adminToolbar');
+  if (!tb) {
+    tb = document.createElement('div');
+    tb.id = 'adminToolbar';
+    tb.className = 'flex gap-2 mb-4';
+    tb.innerHTML = `
+      <button onclick="openEditModal(null)" class="px-4 py-2 bg-sage-500 text-white text-sm font-medium rounded-lg hover:bg-sage-600 transition-colors shadow-sm">
+        + 手动添加
+      </button>
+      <button onclick="logoutAdmin()" class="px-4 py-2 border border-warm-200 text-warm-500 text-sm font-medium rounded-lg hover:bg-warm-50 transition-colors">
+        退出管理
+      </button>
+    `;
+    const toolbar = document.getElementById('materialsToolbar');
+    toolbar.parentNode.insertBefore(tb, toolbar);
+  }
+  tb.style.display = 'flex';
+}
+
+function hideAdminToolbar() {
+  const tb = document.getElementById('adminToolbar');
+  if (tb) tb.style.display = 'none';
+}
+
+// 学生工具栏（我的素材中显示）
+function showStudentToolbar() {
+  let tb = document.getElementById('studentToolbar');
+  if (!tb) {
+    tb = document.createElement('div');
+    tb.id = 'studentToolbar';
+    tb.className = 'flex gap-2 mb-4';
+    tb.innerHTML = `
+      <button onclick="openEditModal(null)" class="px-4 py-2 bg-sage-500 text-white text-sm font-medium rounded-lg hover:bg-sage-600 transition-colors shadow-sm">
+        + 添加素材
+      </button>
+      <span class="text-xs text-warm-400 self-center">添加后数据云端同步，换设备也能找回</span>
+    `;
+    const toolbar = document.getElementById('materialsToolbar');
+    toolbar.parentNode.insertBefore(tb, toolbar);
+  }
+  tb.style.display = 'flex';
+}
+
+function hideStudentToolbar() {
+  const tb = document.getElementById('studentToolbar');
+  if (tb) tb.style.display = 'none';
+}
+
+// ====================================================================
+//  素材增删改（Supabase 云同步）
+// ====================================================================
+function openEditModal(id) {
+  // 学生模式下添加素材，必须先输入昵称
+  if (id === null && currentSubTab === 'mine' && !studentName) {
+    document.getElementById('studentNameInput').focus();
+    document.getElementById('studentNameInput').style.borderColor = '#e06060';
+    setTimeout(() => { document.getElementById('studentNameInput').style.borderColor = ''; }, 2000);
+    return;
+  }
+
+  editingId = id;
+  const title = document.getElementById('editModalTitle');
+  if (id === null) {
+    title.textContent = '✍️ 添加素材';
+    document.getElementById('editType').value = 'subtitle';
+    document.getElementById('editContent').value = '';
+    document.getElementById('editTopic').value = '';
+    document.getElementById('editSubtopic').value = '';
+    document.getElementById('editTags').value = '';
+    document.getElementById('editContext').value = '';
+  } else {
+    const item = runtimeMaterials.find(m => m.id === id);
+    if (!item) return;
+    title.textContent = '✍️ 编辑素材';
+    document.getElementById('editType').value = item.type || 'subtitle';
+    document.getElementById('editContent').value = item.content || '';
+    document.getElementById('editTopic').value = item.topic || '';
+    document.getElementById('editSubtopic').value = item.subtopic || '';
+    document.getElementById('editTags').value = (item.tags || []).join('，');
+    document.getElementById('editContext').value = item.context || '';
+  }
+  document.getElementById('editModal').classList.add('active');
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('active');
+  editingId = null;
+}
+
+async function saveMaterial() {
+  const content = document.getElementById('editContent').value.trim();
+  if (!content) { alert('请填写素材内容'); return; }
+
+  const data = {
+    type: document.getElementById('editType').value,
+    content: content,
+    topic: document.getElementById('editTopic').value.trim(),
+    subtopic: document.getElementById('editSubtopic').value.trim(),
+    tags: document.getElementById('editTags').value.split(/[,，]/).map(t => t.trim()).filter(Boolean),
+    context: document.getElementById('editContext').value.trim()
+  };
+
+  // 判断是管理员操作系统素材还是学生操作自己的素材
+  const isMine = (currentSubTab === 'mine');
+
+  if (editingId === null) {
+    // 添加新素材
+    if (isMine) {
+      // 学生添加：直接 INSERT
+      if (!studentName) { alert('请先输入昵称'); return; }
+      const { error } = await sb.from('materials').insert({
+        ...data, is_student: true, student_name: studentName
+      });
+      if (error) { alert('添加失败：' + error.message); return; }
+    } else {
+      // 管理员添加：通过 RPC 函数
+      const pw = document.getElementById('adminPassword')?.value || '';
+      const { error } = await sb.rpc('admin_insert', {
+        p_type: data.type, p_topic: data.topic, p_subtopic: data.subtopic,
+        p_tags: data.tags, p_content: data.content, p_context: data.context,
+        p_pwd: pw
+      });
+      if (error) { alert('添加失败（密码错误或权限不足）'); return; }
+    }
+  } else {
+    // 编辑已有素材
+    if (isMine) {
+      const { error } = await sb.from('materials')
+        .update({ ...data, updated_at: new Date().toISOString() })
+        .eq('id', editingId).eq('is_student', true);
+      if (error) { alert('更新失败：' + error.message); return; }
+    } else {
+      const pw = document.getElementById('adminPassword')?.value || '';
+      const { error } = await sb.rpc('admin_update', {
+        p_id: editingId, p_type: data.type, p_topic: data.topic,
+        p_subtopic: data.subtopic, p_tags: data.tags,
+        p_content: data.content, p_context: data.context, p_pwd: pw
+      });
+      if (error) { alert('更新失败（密码错误或权限不足）'); return; }
+    }
+  }
+
+  closeEditModal();
+  SFX.save();
+  await loadMaterials();
+  renderMaterials();
+}
+
+async function deleteMaterial(id) {
+  if (!confirm('确定要删除这条素材吗？此操作不可撤销。')) return;
+  SFX.delete();
+
+  const isMine = (currentSubTab === 'mine');
+
+  if (isMine) {
+    const { error } = await sb.from('materials').delete()
+      .eq('id', id).eq('is_student', true);
+    if (error) { alert('删除失败：' + error.message); return; }
+  } else {
+    // 管理员删除系统素材（也可能是学生素材，用不同函数）
+    const item = runtimeMaterials.find(m => m.id === id);
+    const pw = document.getElementById('adminPassword')?.value || '';
+    if (item && item.is_student) {
+      const { error } = await sb.rpc('admin_delete_student', { p_id: id, p_pwd: pw });
+      if (error) { alert('删除失败：' + error.message); return; }
+    } else {
+      const { error } = await sb.rpc('admin_delete', { p_id: id, p_pwd: pw });
+      if (error) { alert('删除失败（密码错误或权限不足）'); return; }
+    }
+  }
+
+  favorites = favorites.filter(f => f !== id);
+  localStorage.setItem(FAVORITES_STORAGE, JSON.stringify(favorites));
+  await loadMaterials();
+  renderMaterials();
+}
+
+// 点击遮罩关闭编辑弹窗
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeEditModal();
+});
+// 点击遮罩关闭管理员弹窗
+document.getElementById('adminModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAdminLogin();
+});
+
+// ====================================================================
+//  工具函数
+// ====================================================================
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ====================================================================
+//  初始化
+// ====================================================================
+function init() {
+  updateCountdown();
+  renderSchedule();
+  renderGlossary();
+  initMaterialSearch();
+  initScrollRowDrag();
+  switchTab('schedule');
+}
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+<!-- ═══════════════════ 水面背景 Three.js ═══════════════════ -->
+<script>
+// ── 顶点着色器（改编自 stylized-water，去掉 CSM 依赖）──
+const waterVertex = /* glsl */`
+varying vec2 vUv;
+uniform float uTime;
+uniform float uWaveSpeed;
+uniform float uWaveAmplitude;
+
+void main() {
+  vUv = uv;
+  // 复合正弦波，X/Y 各方向有相位差
+  float wave = sin(uv.x * 8.0 + uTime * uWaveSpeed) * cos(uv.y * 6.0 + uTime * 0.7) * uWaveAmplitude;
+  wave += sin(uv.y * 10.0 - uTime * 0.5) * uWaveAmplitude * 0.6;
+  vec3 pos = position;
+  pos.z += wave;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+}
+`;
+
+// ── 片元着色器（改编自 stylized-water，Simplex 噪声 + 泡沫）──
+const waterFragment = /* glsl */`
+varying vec2 vUv;
+uniform float uTime;
+uniform vec3 uColorNear;
+uniform vec3 uColorFar;
+uniform float uTextureSize;
+uniform float uOpacity;
+
+// Simplex 3D noise (Ashima Arts)
+vec3 mod289(vec3 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+vec2 mod289(vec2 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+
+float snoise(vec2 v) {
+  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+  vec2 i = floor(v + dot(v, C.yy));
+  vec2 x0 = v - i + dot(i, C.xx);
+  vec2 i1 = (x0.x > x0.y) ? vec2(1.0,0.0) : vec2(0.0,1.0);
+  vec4 x12 = x0.xyxy + C.xxzz;
+  x12.xy -= i1;
+  i = mod289(i);
+  vec3 p = permute(permute(i.y + vec3(0.0,i1.y,1.0)) + i.x + vec3(0.0,i1.x,1.0));
+  vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+  m = m*m; m = m*m;
+  vec3 x = 2.0 * fract(p * C.www) - 1.0;
+  vec3 h = abs(x) - 0.5;
+  vec3 ox = floor(x + 0.5);
+  vec3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+  vec3 g;
+  g.x = a0.x*x0.x + h.x*x0.y;
+  g.yz = a0.yz*x12.xz + h.yz*x12.yw;
+  return 130.0 * dot(m, g);
+}
+
+void main() {
+  float texSize = 100.0 - uTextureSize;
+
+  // 基础噪声纹理
+  float noiseBase = snoise(vUv * (texSize * 2.8) + sin(uTime * 0.3));
+  noiseBase = noiseBase * 0.5 + 0.5;
+  vec3 colorBase = vec3(noiseBase);
+
+  // 泡沫
+  vec3 foam = smoothstep(0.08, 0.001, colorBase);
+  foam = step(0.5, foam);
+
+  // 波浪噪声
+  float noiseWaves = snoise(vUv * texSize + sin(uTime * -0.1));
+  noiseWaves = noiseWaves * 0.5 + 0.5;
+  vec3 colorWaves = vec3(noiseWaves);
+
+  // 波浪阈值
+  float threshold = 0.6 + 0.01 * sin(uTime * 2.0);
+  vec3 waveEffect = 1.0 - (smoothstep(threshold + 0.03, threshold + 0.032, colorWaves) +
+                           smoothstep(threshold, threshold - 0.01, colorWaves));
+  waveEffect = step(0.5, waveEffect);
+
+  // 合并波浪 + 泡沫
+  vec3 combinedEffect = min(waveEffect + foam, 1.0);
+
+  // 距离渐晕
+  float vignette = length(vUv - 0.5) * 1.5;
+  vec3 baseEffect = smoothstep(0.1, 0.3, vec3(vignette));
+  vec3 baseColor = mix(uColorNear, uColorFar, baseEffect);
+  combinedEffect = mix(combinedEffect, vec3(0.0), baseEffect);
+
+  vec3 finalColor = (1.0 - combinedEffect) * baseColor + combinedEffect;
+
+  // 泡沫 alpha
+  vec3 foamAlpha = mix(foam, vec3(0.0), baseEffect);
+  float alpha = mix(0.15, 0.45, foamAlpha.r);
+  alpha = mix(alpha, 0.35, vignette + 0.3);
+  alpha *= uOpacity;
+
+  gl_FragColor = vec4(finalColor, alpha);
+}
+`;
+
+// ── 场景初始化 ──
+const canvas = document.getElementById('waterBg');
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 2, 0.1, 100);
+camera.position.set(0, 5, 8);
+camera.lookAt(0, 0, 0);
+
+// 水面平面（水平放置，像真正的湖面）
+const geometry = new THREE.PlaneGeometry(40, 40);
+const material = new THREE.ShaderMaterial({
+  vertexShader: waterVertex,
+  fragmentShader: waterFragment,
+  uniforms: {
+    uTime: { value: 0 },
+    uColorNear: { value: new THREE.Color('#4dd0c8') },  // 近处：清透湖水蓝
+    uColorFar:  { value: new THREE.Color('#89cff0') },  // 远处：淡天蓝
+    uWaveSpeed: { value: 0.7 },
+    uWaveAmplitude: { value: 0.2 },
+    uTextureSize: { value: 40 },
+    uOpacity: { value: 0.65 },
+  },
+  transparent: true,
+  depthWrite: false,
+});
+const water = new THREE.Mesh(geometry, material);
+water.rotation.x = -Math.PI / 2;  // 水平放置（PlaneGeometry 默认竖直，转90°变水平）
+water.position.set(0, -1, 0);
+scene.add(water);
+
+// ── 响应式 ──
+function resize() {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ── 动画循环 ──
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  material.uniforms.uTime.value = clock.getElapsedTime();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+
+</body>
+</html>
